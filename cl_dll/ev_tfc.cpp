@@ -499,7 +499,11 @@ void EV_TFC_FireBullets( int idx, float *forward, float *right, float *up, int c
 		gEngfuncs.pEventAPI->EV_PushPMStates();
 		gEngfuncs.pEventAPI->EV_SetSolidPlayers( idx - 1 );
 		gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
+#ifdef TF15CLIENT_FIXES
+		gEngfuncs.pEventAPI->EV_PlayerTrace( vecSrc, vecEnd, PM_NORMAL, -1, &tr );
+#else
 		gEngfuncs.pEventAPI->EV_PlayerTrace( vecSrc, vecEnd, PM_STUDIO_BOX, -1, &tr );
+#endif
 
 		tracer = EV_TFC_CheckTracer( idx, vecSrc, tr.endpos, forward, right, iBulletType, iTracerFreq, tracerCount );
 
@@ -973,7 +977,11 @@ void EV_FireTFCAutoRifle( event_args_t *args )
 	gEngfuncs.pEventAPI->EV_PushPMStates();
 	gEngfuncs.pEventAPI->EV_SetSolidPlayers( idx - 1 );
 	gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
+#ifdef TF15CLIENT_FIXES
+	gEngfuncs.pEventAPI->EV_PlayerTrace( vecSrc, vecEnd, PM_NORMAL, -1, &tr );
+#else
 	gEngfuncs.pEventAPI->EV_PlayerTrace( vecSrc, vecEnd, PM_STUDIO_BOX, -1, &tr );
+#endif
 
 	if ( tr.fraction != 1.0 )
 	{
@@ -1243,26 +1251,25 @@ void EV_TFC_Explode( float *org, int dmg, float fExplosionScale, qboolean bDontS
 {
 	Vector origin;
 	float fireball;
-	qboolean explosion_outside, outside_water;
+	float flRndSound;
+	qboolean explosion_outside;
+	int iContents;
 
 	VectorCopy( org, origin );
 
 	if ( pTrace->fraction != 1.0f )
 	{
-		fireball = Q_max( dmg - 24, 24 ) * 0.6f;
+		fireball = ( dmg <= 23 ? dmg : dmg - 24 ) * 0.6f;
 		VectorMA( pTrace->endpos, fireball, pTrace->plane.normal, origin );
 	}
 
-	if ( gEngfuncs.PM_PointContents( origin, NULL ) == CONTENT_SOLID
-	     && gEngfuncs.PM_PointContents( org, NULL ) == CONTENT_SOLID )
+	iContents = gEngfuncs.PM_PointContents( origin, NULL );
+	explosion_outside = false;
+
+	if ( iContents == CONTENT_SOLID )
 	{
-		explosion_outside = true;
-		outside_water = true;
-	}
-	else
-	{
-		explosion_outside = false;
-		outside_water = gEngfuncs.PM_PointContents( org, NULL ) != CONTENT_WATER;
+		iContents = gEngfuncs.PM_PointContents( org, NULL );
+		explosion_outside = ( iContents == CONTENT_SOLID );
 	}
 
 	if ( fExplosionScale == 0.0f )
@@ -1273,11 +1280,15 @@ void EV_TFC_Explode( float *org, int dmg, float fExplosionScale, qboolean bDontS
 
 	if ( !explosion_outside )
 	{
-		if ( gEngfuncs.pfnRandomFloat( 0.0f, 1.0f ) > 0.5f )
+		flRndSound = gEngfuncs.pfnRandomFloat( 0.0f, 1.0f );
+
+		if ( flRndSound >= 0.5f )
 			EV_TFC_DecalTrace( pTrace, "{scorch2" );
 		else
 			EV_TFC_DecalTrace( pTrace, "{scorch1" );
 	}
+
+	flRndSound = gEngfuncs.pfnRandomFloat( 0.0f, 1.0f );
 
 	switch ( gEngfuncs.pfnRandomLong( 0, 2 ) )
 	{
@@ -1292,7 +1303,7 @@ void EV_TFC_Explode( float *org, int dmg, float fExplosionScale, qboolean bDontS
 		break;
 	}
 
-	if ( outside_water && !bDontSpark )
+	if ( iContents != CONTENT_WATER && !bDontSpark )
 	{
 		for ( int i = gEngfuncs.pfnRandomLong( 0, 3 ); i > 0; i-- )
 			gEngfuncs.pEfxAPI->R_SparkShower( origin );
@@ -1301,7 +1312,7 @@ void EV_TFC_Explode( float *org, int dmg, float fExplosionScale, qboolean bDontS
 
 void EV_TFC_ExplodeFire( float *org, int dmg, qboolean bDontSpark, pmtrace_t *pTrace, int bitsDamageType )
 {
-	EV_TFC_Explode( org, dmg, 0.0f, bDontSpark, pTrace );
+	EV_TFC_Explode( org, dmg, 30.0f, bDontSpark, pTrace, bitsDamageType );
 }
 
 void EV_TFC_Explosion( event_args_t *args )
@@ -1480,7 +1491,7 @@ void EV_TFC_NailgrenadeNail( event_args_t *args )
 	angles = Vector( 0.0f, ( args->iparam1 & 0x7FF ) * 0.25f, 0.0f );
 	nail = gEngfuncs.pEventAPI->EV_FindModelIndex( "models/nail.mdl" );
 
-	for ( int i = 0; i < 5; i++ )
+	for ( int i = 0; i < 4; i++ )
 	{
 		angles.y = anglemod( args->fparam1 + angles.y );
 		AngleVectors( angles, forward, NULL, NULL );
@@ -1683,7 +1694,7 @@ void EV_TFC_NapalmFire( event_args_t *args )
 	gEngfuncs.pEventAPI->EV_PlayerTrace( vecSpot, vecEnd, PM_STUDIO_BOX, -1, &tr );
 	gEngfuncs.pEventAPI->EV_PopPMStates();
 
-	EV_TFC_ExplodeFire( origin, 50, true, &tr );
+	EV_TFC_ExplodeFire( origin, 20, true, &tr );
 }
 
 void EV_TFC_NapalmBurn( event_args_t *args )
@@ -2109,7 +2120,7 @@ tempent_s *EV_TFC_CreateGib( float *origin, float *attackdir, int multiplier, in
 	if ( !gib )
 		return NULL;
 
-	float vmultiple = cl_gibvelscale->value * ( multiplier ? 4.0f : 0.7f );
+	float vmultiple = cl_gibvelscale->value * ( multiplier == 1 ? 0.7f : ( multiplier == 2 ? 2.0f : 4.0f ) );
 
 	gEngfuncs.pEventAPI->EV_LocalPlayerBounds( 0, mins, maxs );
 	ent = gEngfuncs.pEfxAPI->CL_TentEntAllocCustom( origin, gib, 0, EV_TFC_GibCallback );
@@ -2135,7 +2146,10 @@ tempent_s *EV_TFC_CreateGib( float *origin, float *attackdir, int multiplier, in
 		VectorScale( attackdir, -1.0f, ent->entity.curstate.velocity );
 
 		for ( int i = 0; i < 3; i++ )
-			ent->entity.curstate.velocity[i] += gEngfuncs.pfnRandomFloat( -0.25f, 0.25f ) * gEngfuncs.pfnRandomFloat( 300.0f, 400.0f ) * vmultiple;
+		{
+			ent->entity.curstate.velocity[i] += gEngfuncs.pfnRandomFloat( -0.25f, 0.25f );
+			ent->entity.curstate.velocity[i] *= gEngfuncs.pfnRandomFloat( 300.0f, 400.0f ) * vmultiple;
+		}
 
 		ent->entity.baseline.angles.x = gEngfuncs.pfnRandomFloat( 100.0f, 200.0f );
 		ent->entity.baseline.angles.y = gEngfuncs.pfnRandomFloat( 100.0f, 200.0f );
@@ -2263,7 +2277,7 @@ qboolean EV_TFC_Medkit( int idx, float *origin, float *forward, float *right, in
 char *EV_TFC_LookupDoorSound( int type, int index )
 {
 	int idx;
-	static char sound[32];
+	static char sound[128];
 
 	strcpy( sound, "common/null.wav" );
 
