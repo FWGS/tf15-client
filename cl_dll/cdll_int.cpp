@@ -47,7 +47,9 @@ cl_enginefunc_t gEngfuncs;
 CHud gHUD;
 TeamFortressViewport *gViewPort = NULL;
 
+#ifdef TF15CLIENT_ADDITIONS
 mobile_engfuncs_t *gMobileEngfuncs = NULL;
+#endif
 
 #if defined( INTERNAL_VGUI_SUPPORT )
 // declare InitVGUISupportAPI so that linker doesn't remove it because nothing references it
@@ -92,7 +94,9 @@ extern "C"
 	void DLLEXPORT HUD_Frame( double time );
 	void DLLEXPORT HUD_VoiceStatus( int entindex, qboolean bTalking );
 	void DLLEXPORT HUD_DirectorMessage( int iSize, void *pbuf );
+#ifdef TF15CLIENT_ADDITIONS
 	void DLLEXPORT HUD_MobilityInterface( mobile_engfuncs_t *gpMobileEngfuncs );
+#endif
 }
 
 /*
@@ -172,6 +176,7 @@ int DLLEXPORT Initialize( cl_enginefunc_t *pEnginefuncs, int iVersion )
 	if ( iVersion != CLDLL_INTERFACE_VERSION )
 		return 0;
 
+#ifdef TF15CLIENT_ADDITIONS
 	// for now filterstuffcmd is last in the engine interface
 	memcpy( &gEngfuncs, pEnginefuncs, sizeof(cl_enginefunc_t) - sizeof( void * ) );
 
@@ -183,6 +188,7 @@ int DLLEXPORT Initialize( cl_enginefunc_t *pEnginefuncs, int iVersion )
 	{
 		gEngfuncs.pfnFilteredClientCmd = pEnginefuncs->pfnFilteredClientCmd;
 	}
+#endif
 
 	EV_HookEvents();
 #ifdef USE_PARTICLEMAN
@@ -306,7 +312,7 @@ Called by engine every frame that client .dll is loaded
 
 void DLLEXPORT HUD_Frame( double time )
 {
-	// ServersThink( time );
+	ServersThink( time );
 
 	GetClientVoiceMgr()->Frame( time );
 }
@@ -379,6 +385,7 @@ void CL_LoadParticleMan( void )
 }
 #endif
 
+#ifdef TF15CLIENT_ADDITIONS
 void DLLEXPORT HUD_MobilityInterface( mobile_engfuncs_t *gpMobileEngfuncs )
 {
 	if ( gpMobileEngfuncs->version != MOBILITY_API_VERSION )
@@ -386,6 +393,7 @@ void DLLEXPORT HUD_MobilityInterface( mobile_engfuncs_t *gpMobileEngfuncs )
 
 	gMobileEngfuncs = gpMobileEngfuncs;
 }
+#endif
 
 bool HUD_MessageBox( const char *msg )
 {
