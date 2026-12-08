@@ -55,6 +55,9 @@ option(BUILD_PMAN "Build particleman" OFF)
 option(GOLDSOURCE_SUPPORT "Build goldsource compatible client library" OFF)
 option(GOLDSOURCE_DEFAULT_FLAGS "Build with default flags from Valve's Makefile" OFF)
 
+option(TF15CLIENT_FIXES "Enable TF15Client bug fixes not present in the original binary" ON)
+option(TF15CLIENT_ADDITIONS "Enable TF15Client custom features/platform code" ON)
+
 set(GAME_DIR "tfc" CACHE STRING "Gamedir path")
 set(SERVER_INSTALL_DIR "dlls" CACHE STRING "Where put server dll")
 set(CLIENT_INSTALL_DIR "cl_dlls" CACHE STRING "Where put client dll")
@@ -67,6 +70,10 @@ set(SERVER_LIBRARY_NAME "tfc" CACHE STRING "Library name for Linux/MacOS/Windows
 # Xash3D FWGS Library Naming Scheme compliance
 # see documentation: https://github.com/FWGS/xash3d-fwgs/blob/master/Documentation/library-naming.md
 include(LibraryNaming)
+
+include(CheckFunctionExists)
+CHECK_FUNCTION_EXISTS(strlcpy HAVE_STRLCPY)
+CHECK_FUNCTION_EXISTS(strlcat HAVE_STRLCAT)
 
 # engine is obligated to provide VGUI interface in 32-bit builds on Windows/Linux as shared library
 # on platforms supported only by Xash3D FWGS, FreeVGUI is linked statically into client library

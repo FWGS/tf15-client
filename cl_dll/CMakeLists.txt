@@ -31,7 +31,12 @@ if(HAVE_TGMATH_H)
 	add_definitions(-DHAVE_TGMATH_H)
 endif()
 
-add_definitions(-DTF15CLIENT_ADDITIONS)
+if(TF15CLIENT_ADDITIONS)
+	add_definitions(-DTF15CLIENT_ADDITIONS)
+endif()
+if(TF15CLIENT_FIXES)
+	add_definitions(-DTF15CLIENT_FIXES)
+endif()
 add_definitions(-DCLIENT_WEAPONS -DCLIENT_DLL)
 
 if(NOT MSVC)
@@ -159,6 +164,20 @@ set(CLDLL_SOURCES
 	vgui_TeamFortressViewport.cpp
 	vgui_teammenu.cpp
 	voice_status.cpp)
+
+if (HAVE_STRLCPY)
+	add_definitions(-DHAVE_STRLCPY)
+else()
+	list(APPEND CLDLL_SOURCES
+		../external/openbsd/strlcpy.c)
+endif()
+
+if (HAVE_STRLCAT)
+	add_definitions(-DHAVE_STRLCAT)
+else()
+	list(APPEND CLDLL_SOURCES
+		../external/openbsd/strlcat.c)
+endif()
 
 include_directories(. hl/ ../dlls ../dlls/tfc ../common ../engine ../pm_shared ../game_shared ../public)
 include_directories(../utils/vgui/include)

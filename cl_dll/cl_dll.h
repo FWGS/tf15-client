@@ -46,6 +46,15 @@ typedef float vec_t;
 #include "exportdef.h"
 #include <string.h>
 #include "safe_snprintf.h"
+#ifndef __restrict
+#define __restrict
+#endif
+#if !HAVE_STRLCPY
+extern "C" size_t strlcpy( char * __restrict dst, const char * __restrict src, size_t dsize );
+#endif
+#if !HAVE_STRLCAT
+extern "C" size_t strlcat( char * __restrict dst, const char * __restrict src, size_t dsize );
+#endif
 #if HAVE_CMATH
 #include <cmath>
 #else
@@ -57,7 +66,9 @@ typedef float vec_t;
 
 extern cl_enginefunc_t gEngfuncs;
 
+#ifdef TF15CLIENT_ADDITIONS
 #include "../engine/mobility_int.h"
 extern mobile_engfuncs_t *gMobileEngfuncs;
+#endif
 
 #endif // __CL_DLL_H__
