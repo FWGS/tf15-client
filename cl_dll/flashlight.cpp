@@ -95,10 +95,12 @@ int CHudFlashlight::Draw( float flTime )
 	if ( show != !( gHUD.m_iHideHUDDisplay & ( HIDEHUD_FLASHLIGHT | HIDEHUD_ALL ) ) )
 	{
 		show = !( gHUD.m_iHideHUDDisplay & ( HIDEHUD_FLASHLIGHT | HIDEHUD_ALL ) );
+#ifdef TF15CLIENT_ADDITIONS
 		if ( gMobileEngfuncs )
 		{
 			gMobileEngfuncs->pfnTouchHideButtons( "flashlight", !show );
 		}
+#endif
 	}
 	if ( !show )
 		return 1;

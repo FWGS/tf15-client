@@ -19,7 +19,7 @@ void Game_AddObjects( void )
 	qboolean tfc;
 	Vector origin, viewangles;
 	Vector p_dot, p_target;
-	unsigned char buf[32];
+	unsigned char buf[100];
 
 	tfc = atoi( gEngfuncs.PhysInfo_ValueForKey( "tfc" ) );
 

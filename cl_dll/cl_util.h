@@ -74,6 +74,8 @@ inline struct cvar_s *CVAR_CREATE( const char *cv, const char *val, const int fl
 // Use this to set any co-ords in 640x480 space
 #define XRES( x ) ( (int)( float( x ) * ( (float)ScreenWidth / 640.0f ) + 0.5f ) )
 #define YRES( y ) ( (int)( float( y ) * ( (float)ScreenHeight / 480.0f ) + 0.5f ) )
+#define XRES_HD( x ) ( (int)( float( x ) * Q_max( 1.0f, (float)ScreenWidth / 1280.0f ) ) )
+#define YRES_HD( y ) ( (int)( float( y ) * Q_max( 1.0f, (float)ScreenHeight / 720.0f ) ) )
 
 // use this to project world coordinates to screen coordinates
 #define XPROJECT( x ) ( ( 1.0f + ( x ) ) * ScreenWidth * 0.5f )
@@ -84,13 +86,17 @@ inline struct cvar_s *CVAR_CREATE( const char *cv, const char *val, const int fl
 #define ClientCmd     ( *gEngfuncs.pfnClientCmd )
 #define SetCrosshair  ( *gEngfuncs.pfnSetCrosshair )
 #define AngleVectors  ( *gEngfuncs.pfnAngleVectors )
+#ifdef TF15CLIENT_ADDITIONS
 extern cvar_t *hud_textmode;
 extern float g_hud_text_color[3];
+#endif
 inline void DrawSetTextColor( float r, float g, float b )
 {
+#ifdef TF15CLIENT_ADDITIONS
 	if ( hud_textmode->value == 1 )
 		g_hud_text_color[0] = r, g_hud_text_color[1] = g, g_hud_text_color[2] = b;
 	else
+#endif
 		gEngfuncs.pfnDrawSetTextColor( r, g, b );
 }
 
@@ -110,16 +116,20 @@ inline int TextMessageDrawChar( int x, int y, int number, int r, int g, int b )
 
 inline int DrawConsoleString( int x, int y, const char *string )
 {
+#ifdef TF15CLIENT_ADDITIONS
 	if ( hud_textmode->value == 1 )
 		return gHUD.DrawHudString( x, y, 9999, (char *)string, (int)( 255 * g_hud_text_color[0] ), (int)( 255 * g_hud_text_color[1] ), (int)( 255 * g_hud_text_color[2] ) );
+#endif
 	return gEngfuncs.pfnDrawConsoleString( x, y, (char *)string );
 }
 
 inline void GetConsoleStringSize( const char *string, int *width, int *height )
 {
+#ifdef TF15CLIENT_ADDITIONS
 	if ( hud_textmode->value == 1 )
 		*height = 13, *width = gHUD.DrawHudStringLen( (char *)string );
 	else
+#endif
 		gEngfuncs.pfnDrawConsoleStringLen( (char *)string, width, height );
 }
 
@@ -128,8 +138,10 @@ int DrawUtfString( int xpos, int ypos, int iMaxX, const char *szIt, int r, int g
 inline int ConsoleStringLen( const char *string )
 {
 	int _width = 0, _height = 0;
+#ifdef TF15CLIENT_ADDITIONS
 	if ( hud_textmode->value == 1 )
 		return gHUD.DrawHudStringLen( (char *)string );
+#endif
 	GetConsoleStringSize( string, &_width, &_height );
 	return _width;
 }
@@ -205,6 +217,7 @@ inline void UnpackRGB( int &r, int &g, int &b, unsigned long ulRGB )
 HSPRITE LoadSprite( const char *pszName );
 
 bool HUD_MessageBox( const char *msg );
+float IN_GetMouseSensitivity( void );
 #ifdef TF15CLIENT_ADDITIONS
 bool IsXashFWGS();
 #endif

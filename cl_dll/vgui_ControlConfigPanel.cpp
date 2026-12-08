@@ -54,7 +54,7 @@ public:
 	virtual Panel *getCellRenderer( int column, int row, bool columnSelected, bool rowSelected, bool cellSelected )
 	{
 		char cvar[128], desc[128], bind[128], bindAlt[128];
-		_controlConfigPanel->GetCVar( row, cvar, sizeof( cvar ), desc, sizeof( desc ));
+		_controlConfigPanel->GetCVar( row, cvar, sizeof( cvar ), desc, sizeof( desc ) );
 
 		if ( cellSelected )
 		{
@@ -89,7 +89,7 @@ public:
 			}
 			case 2:
 			{
-				_controlConfigPanel->GetCVarBind( cvar, 0, 0, bindAlt, sizeof( bindAlt ));
+				_controlConfigPanel->GetCVarBind( cvar, 0, 0, bindAlt, sizeof( bindAlt ) );
 				_label->setText( bindAlt );
 				_label->setContentAlignment( Label::a_center );
 				break;
@@ -210,16 +210,18 @@ void ControlConfigPanel::GetCVarBind( const char *cvar, char *bind, int bindLen,
 {
 	int len;
 
-	if( bind && bindLen > 0 )
+	if ( bind && bindLen > 0 )
 	{
 		len = safe_snprintf( bind, bindLen, "%s : Bind", cvar );
-		if( len < 0 ) strcpy( &bind[bindLen - sizeof(" : Bind")], " : Bind" );
+		if ( len < 0 )
+			strcpy( &bind[bindLen - sizeof( " : Bind" )], " : Bind" );
 	}
 
-	if( bindAlt && bindAltLen > 0 )
+	if ( bindAlt && bindAltLen > 0 )
 	{
 		len = safe_snprintf( bindAlt, bindAltLen, "%s : BindAlt", cvar );
-		if( len < 0 ) strcpy( &bindAlt[bindAltLen - sizeof(" : BindAlt")], " : BindAlt" );
+		if ( len < 0 )
+			strcpy( &bindAlt[bindAltLen - sizeof( " : BindAlt" )], " : BindAlt" );
 	}
 }
 

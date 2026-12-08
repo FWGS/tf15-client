@@ -42,6 +42,7 @@
 
 extern globalvars_t *gpGlobals;
 extern int g_iUser1;
+extern float g_fZAdjust;
 
 // Pool of client side entities/entvars_t
 static entvars_t ev[32];
@@ -99,8 +100,9 @@ void AlertMessage( ALERT_TYPE atype, const char *szFmt, ... )
 	static char string[1024];
 
 	va_start( argptr, szFmt );
-	vsprintf( string, szFmt, argptr );
+	_vsnprintf( string, sizeof( string ) - 1, szFmt, argptr );
 	va_end( argptr );
+	string[sizeof( string ) - 1] = '\0';
 
 	gEngfuncs.Con_Printf( "cl:  " );
 	gEngfuncs.Con_Printf( string );
@@ -365,31 +367,16 @@ void CBasePlayerWeapon::ItemPostFrame( void )
 
 	if ( ( m_fInReload ) && ( m_pPlayer->m_flNextAttack <= 0.0f ) )
 	{
-		if ( *ammo <= info.iMaxClip - m_iClip )
-		{
-			m_iClip += *ammo;
-			*ammo -= ( info.iMaxClip - m_iClip );
-		}
-		else
-		{
-			m_iClip = info.iMaxClip;
-		}
+		int j = Q_min( info.iMaxClip - m_iClip, *ammo );
+
+		m_iClip += j;
+		*ammo -= j;
 
 		m_fInReload = 0;
 		m_pPlayer->tfstate &= ~TFSTATE_RELOADING;
 	}
 
-	if ( ( m_pPlayer->pev->button & IN_ATTACK2 ) && ( m_flNextSecondaryAttack <= 0.0f ) )
-	{
-		if ( info.pszAmmo2 && !m_pPlayer->m_rgAmmo[SecondaryAmmoIndex()] )
-		{
-			m_fFireOnEmpty = TRUE;
-		}
-
-		SecondaryAttack();
-		m_pPlayer->pev->button &= ~IN_ATTACK2;
-	}
-	else if ( ( m_pPlayer->pev->button & IN_ATTACK ) && ( m_flNextPrimaryAttack <= 0.0f ) )
+	if ( ( m_pPlayer->pev->button & IN_ATTACK ) && ( m_flNextPrimaryAttack <= 0.0f ) )
 	{
 		if ( ( !m_iClip && info.pszAmmo1 ) || ( info.iMaxClip == WEAPON_NOCLIP && !m_pPlayer->m_rgAmmo[PrimaryAmmoIndex()] ) )
 		{
@@ -754,17 +741,31 @@ int HUD_CreateSniperDot( int damage, Vector p_viewangles, Vector p_origin, float
 
 		if ( contents != CONTENTS_SKY && ( contents == CONTENTS_WATER ) == ( gEngfuncs.PM_PointContents( p_origin, 0 ) == CONTENTS_WATER ) )
 		{
-			// Velaron: TODO
 			if ( Bench_Active() && Bench_InStage( THIRD_STAGE ) )
 			{
+				float fRate, fBounds;
+
 				if ( Bench_GetPowerPlay() )
 				{
-
+					fRate = 4.0f;
+					fBounds = 8.0f;
 				}
 				else
 				{
-
+					fRate = 8.0f;
+					fBounds = 15.0f;
 				}
+
+				float dt = gEngfuncs.GetClientTime() - fLastTime;
+
+				if ( dt > 0.0f && dt < 1.0f )
+				{
+					fZAdjust = Q_max( Q_min( fZAdjust + gEngfuncs.pfnRandomFloat( -fRate, fRate ), fBounds ), -fBounds );
+					tr.endpos.z += fZAdjust;
+					g_fZAdjust = fZAdjust;
+				}
+
+				fLastTime = gEngfuncs.GetClientTime();
 			}
 
 			dot.origin = tr.endpos;

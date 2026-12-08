@@ -70,6 +70,7 @@ int g_iUser3 = 0;
 
 #if SUPPORT_GOLDSOURCE_INPUT
 void IN_ResetMouse( void );
+void IN_ResetRelativeMouseState( void );
 #endif
 
 extern CMenuPanel *CMessageWindowPanel_Create( const char *szMOTD, const char *szTitle, int iShadeFullscreen, int iRemoveMe, int x, int y, int wide, int tall );
@@ -158,7 +159,8 @@ int sTFValidClassInts[] = {
 // Get the name of TGA file, based on GameDir
 char *GetVGUITGAName( const char *pszName )
 {
-	int i, len;
+	int i;
+	int len;
 	char sz[256];
 	static char gd[256];
 	const char *gamedir;
@@ -172,7 +174,8 @@ char *GetVGUITGAName( const char *pszName )
 
 	gamedir = gEngfuncs.pfnGetGameDirectory();
 	len = safe_snprintf( gd, sizeof( gd ), "%s/gfx/vgui/%s.tga", gamedir, sz );
-	if( len < 0 ) return 0;
+	if ( len < 0 )
+		return 0;
 	return gd;
 }
 
@@ -753,8 +756,7 @@ int TeamFortressViewport::CreateCommandMenu( char *menuFile, int direction, int 
 				{
 					// Get the mapname
 					pfile = gEngfuncs.COM_ParseFile( pfile, token );
-					strncpy( szMap, token, MAX_MAPNAME - 1 );
-					szMap[MAX_MAPNAME - 1] = '\0';
+					strlcpy( szMap, token, MAX_MAPNAME );
 
 					// Get the next token
 					pfile = gEngfuncs.COM_ParseFile( pfile, token );
@@ -1522,10 +1524,9 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 			m_pSpectatorPanel->setVisible( true ); // show spectator panel, but
 			m_pSpectatorPanel->ShowMenu( false );  // dsiable all menus/buttons
 
-			_snprintf( tempString, sizeof( tempString ) - 1, "%c%s", HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString( "#Spec_Duck" ) );
-			tempString[sizeof( tempString ) - 1] = '\0';
+			safe_snprintf( tempString, sizeof( tempString ), "%c%s", HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString( "#Spec_Duck" ) );
 
-			gHUD.m_TextMessage.MsgFunc_TextMsg( NULL, strlen( tempString ) + 1, tempString );
+			gHUD.m_TextMessage.MsgFunc_TextMsg( NULL, (int)strlen( tempString ) + 1, tempString );
 		}
 
 		sprintf( bottomText, "#Spec_Mode%d", g_iUser1 );
@@ -1549,8 +1550,7 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 		// create player & health string
 		if ( player && name )
 		{
-			strncpy( bottomText, name, sizeof( bottomText ) - 1 );
-			bottomText[sizeof( bottomText ) - 1] = 0;
+			strlcpy( bottomText, name, sizeof( bottomText ) );
 			pBottomText = bottomText;
 		}
 		else
@@ -1743,8 +1743,7 @@ CMenuPanel *TeamFortressViewport::CreateTextWindow( int iTextToShow )
 
 		cText = pfile;
 
-		strncpy( cTitle, m_sMapName, MAX_TITLE_LENGTH - 1 );
-		cTitle[MAX_TITLE_LENGTH - 1] = 0;
+		strlcpy( cTitle, m_sMapName, MAX_TITLE_LENGTH );
 	}
 	else if ( iTextToShow == SHOW_CLASSDESC )
 	{
@@ -2059,6 +2058,9 @@ void TeamFortressViewport::UpdateCursorState()
 	if ( !gEngfuncs.pDemoAPI->IsPlayingback() )
 	{
 		IN_ResetMouse();
+
+		if ( iVisibleMouse )
+			IN_ResetRelativeMouseState();
 	}
 #endif
 
@@ -2365,7 +2367,7 @@ int TeamFortressViewport::MsgFunc_MOTD( const char *pszName, int iSize, void *pb
 
 	m_iGotAllMOTD = READ_BYTE();
 
-	int roomInArray = sizeof( m_szMOTD ) - strlen( m_szMOTD ) - 1;
+	int roomInArray = (int)sizeof( m_szMOTD ) - (int)strlen( m_szMOTD ) - 1;
 
 	strncat( m_szMOTD, READ_STRING(), roomInArray >= 0 ? roomInArray : 0 );
 	m_szMOTD[sizeof( m_szMOTD ) - 1] = '\0';
@@ -2404,8 +2406,7 @@ int TeamFortressViewport::MsgFunc_ServerName( const char *pszName, int iSize, vo
 {
 	BEGIN_READ( pbuf, iSize );
 
-	strncpy( m_szServerName, READ_STRING(), sizeof( m_szServerName ) - 1 );
-	m_szServerName[sizeof( m_szServerName ) - 1] = 0;
+	strlcpy( m_szServerName, READ_STRING(), sizeof( m_szServerName ) );
 
 	return 1;
 }
@@ -2481,7 +2482,7 @@ int TeamFortressViewport::MsgFunc_TeamInfo( const char *pszName, int iSize, void
 	if ( cl > 0 && cl <= MAX_PLAYERS )
 	{
 		// set the players team
-		strncpy( g_PlayerExtraInfo[cl].teamname, READ_STRING(), MAX_TEAM_NAME );
+		strlcpy( g_PlayerExtraInfo[cl].teamname, READ_STRING(), MAX_TEAM_NAME );
 	}
 
 	// rebuild the list of teams

@@ -56,7 +56,7 @@ int DLLEXPORT HUD_AddEntity( int type, struct cl_entity_s *ent, const char *mode
 	switch ( type )
 	{
 	case ET_NORMAL:
-		// Bench_CheckEntity( type, ent, modelname );
+		Bench_CheckEntity( type, ent, modelname );
 		break;
 	case ET_PLAYER:
 	case ET_BEAM:

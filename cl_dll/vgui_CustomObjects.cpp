@@ -44,7 +44,8 @@ char *sArrowFilenames[] = {
 // Get the name of TGA file, without a gamedir
 char *GetTGANameForRes( const char *pszName )
 {
-	int i, len;
+	int i;
+	int len;
 	char sz[256];
 	static char gd[256];
 
@@ -55,7 +56,8 @@ char *GetTGANameForRes( const char *pszName )
 
 	safe_snprintf( sz, sizeof( sz ), pszName, i );
 	len = safe_snprintf( gd, sizeof( gd ), "gfx/vgui/%s.tga", sz );
-	if( len < 0 ) return 0;
+	if ( len < 0 )
+		return 0;
 	return gd;
 }
 
@@ -70,7 +72,8 @@ BitmapTGA *LoadTGAForRes( const char *pImageName )
 
 	safe_snprintf( sz, sizeof( sz ), "%%d_%s", pImageName );
 	TGAName = GetTGANameForRes( sz );
-	if(!TGAName) return 0;
+	if ( !TGAName )
+		return 0;
 	pTGA = vgui_LoadTGA( TGAName );
 
 	return pTGA;
@@ -160,8 +163,7 @@ void CommandButton::RecalculateText( void )
 
 void CommandButton::setText( const char *text )
 {
-	strncpy( m_sMainText, text, MAX_BUTTON_SIZE - 1 );
-	m_sMainText[MAX_BUTTON_SIZE - 1] = 0;
+	strlcpy( m_sMainText, text, MAX_BUTTON_SIZE );
 
 	RecalculateText();
 }

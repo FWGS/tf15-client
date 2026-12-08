@@ -150,7 +150,7 @@ public:
 		char buf[512];
 		strcpy( buf, text );
 
-		int len = strlen( buf );
+		int len = (int)strlen( buf );
 		while ( len && isspace( buf[--len] ) )
 		{
 			buf[len] = 0;

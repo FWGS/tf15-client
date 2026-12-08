@@ -196,8 +196,7 @@ public:
 				val = gEngfuncs.pNetAPI->ValueForKey( info, "address" );
 				if ( val )
 				{
-					strncpy( sz, val, 31 );
-					sz[31] = '\0';
+					strlcpy( sz, val, sizeof( sz ) );
 					// Server Name;
 					m_pLabel->setText( sz );
 				}
@@ -206,8 +205,7 @@ public:
 				val = gEngfuncs.pNetAPI->ValueForKey( info, "hostname" );
 				if ( val )
 				{
-					strncpy( sz, val, 31 );
-					sz[31] = '\0';
+					strlcpy( sz, val, sizeof( sz ) );
 					// Server Map;
 					m_pLabel->setText( sz );
 				}
@@ -216,8 +214,7 @@ public:
 				val = gEngfuncs.pNetAPI->ValueForKey( info, "map" );
 				if ( val )
 				{
-					strncpy( sz, val, 31 );
-					sz[31] = '\0';
+					strlcpy( sz, val, sizeof( sz ) );
 					// Server Name;
 					m_pLabel->setText( sz );
 				}
@@ -227,8 +224,7 @@ public:
 				val2 = gEngfuncs.pNetAPI->ValueForKey( info, "max" );
 				if ( val && val2 )
 				{
-					sprintf( sz, "%s/%s", val, val2 );
-					sz[31] = '\0';
+					safe_snprintf( sz, sizeof( sz ), "%s/%s", val, val2 );
 					// Server Map;
 					m_pLabel->setText( sz );
 				}
@@ -237,8 +233,7 @@ public:
 				val = gEngfuncs.pNetAPI->ValueForKey( info, "ping" );
 				if ( val )
 				{
-					strncpy( sz, val, 31 );
-					sz[31] = '\0';
+					strlcpy( sz, val, sizeof( sz ) );
 					// Server Name;
 					m_pLabel->setText( sz );
 				}

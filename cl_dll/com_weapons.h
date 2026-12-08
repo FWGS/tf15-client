@@ -39,7 +39,9 @@ extern cvar_t *cl_lw;
 
 extern int g_runfuncs;
 extern vec3_t v_angles;
+#ifdef TF15CLIENT_FIXES
 extern vec3_t v_client_aimangles;
+#endif
 extern float g_lastFOV;
 extern struct local_state_s *g_finalstate;
 

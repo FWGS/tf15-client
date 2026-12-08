@@ -501,7 +501,7 @@ void ScorePanel::RebuildTeams()
 			}
 			m_iNumTeams = Q_max( j, m_iNumTeams );
 
-			strncpy( g_TeamInfo[j].name, g_PlayerExtraInfo[i].teamname, MAX_TEAM_NAME - 1 );
+			strlcpy( g_TeamInfo[j].name, g_PlayerExtraInfo[i].teamname, MAX_TEAM_NAME );
 			g_TeamInfo[j].players = 0;
 		}
 
@@ -692,14 +692,14 @@ void ScorePanel::FillGrid()
 				case COLUMN_NAME:
 					if ( m_iIsATeam[row] == TEAM_SPECTATORS )
 					{
-						strcpy( sz2, CHudTextMessage::BufferedLocaliseTextString( "#Spectators" ) );
+						strlcpy( sz2, CHudTextMessage::BufferedLocaliseTextString( "#Spectators" ), sizeof( sz2 ) );
 					}
 					else
 					{
-						strcpy( sz2, gViewPort->GetTeamName( team_info->teamnumber ) );
+						strlcpy( sz2, gViewPort->GetTeamName( team_info->teamnumber ), sizeof( sz2 ) );
 					}
 
-					strcpy( sz, sz2 );
+					strlcpy( sz, sz2, sizeof( sz ) );
 
 					// Append the number of players
 					if ( m_iIsATeam[row] == TEAM_YES )
@@ -787,7 +787,7 @@ void ScorePanel::FillGrid()
 						if ( bNoClass )
 							sprintf( sz, "" );
 						else
-							strcpy( sz, CHudTextMessage::BufferedLocaliseTextString( sLocalisedClasses[ g_PlayerExtraInfo[ m_iSortedRows[row] ].playerclass ] ) );
+						strlcpy( sz, CHudTextMessage::BufferedLocaliseTextString( sLocalisedClasses[ g_PlayerExtraInfo[ m_iSortedRows[row] ].playerclass ] ), sizeof( sz ) );
 					}
 					else
 					{
@@ -910,12 +910,12 @@ void ScorePanel::mousePressed( MouseCode code, Panel *panel )
 					safe_snprintf( string1, sizeof( string1 ), CHudTextMessage::BufferedLocaliseTextString( "#Muted" ), pl_info->name );
 					len = safe_snprintf( string, sizeof( string ), "%c** %s %s\n", HUD_PRINTTALK, string1, CHudTextMessage::BufferedLocaliseTextString( "#No_longer_hear_that_player" ) );
 				}
-				if( len < 0 )
+				if ( len < 0 )
 				{
 					len = sizeof( string ) - 1;
 					strcpy( &string[sizeof( string ) - 2], "\n" );
 				}
-				gHUD.m_TextMessage.MsgFunc_TextMsg(NULL, len + 1, string );
+				gHUD.m_TextMessage.MsgFunc_TextMsg( NULL, len + 1, string );
 			}
 		}
 	}
