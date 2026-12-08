@@ -84,7 +84,9 @@ extern cvar_t *cl_forwardspeed;
 extern cvar_t *chase_active;
 extern cvar_t *scr_ofsx, *scr_ofsy, *scr_ofsz;
 extern cvar_t *cl_vsmoothing;
+#ifdef TF15CLIENT_FIXES
 extern Vector dead_viewangles;
+#endif
 
 #define CAM_MODE_RELAX 1
 #define CAM_MODE_FOCUS 2
@@ -96,7 +98,9 @@ float v_cameraFocusAngle = 35.0f;
 int v_cameraMode = CAM_MODE_FOCUS;
 qboolean v_resetCamera = 1;
 
+#ifdef TF15CLIENT_FIXES
 vec3_t v_client_aimangles;
+#endif
 vec3_t g_ev_punchangle;
 
 cvar_t *scr_ofsx;
@@ -393,8 +397,6 @@ void V_CalcGunAngle( struct ref_params_s *pparams )
 	viewent->angles[PITCH] -= v_idlescale * sin( pparams->time * v_ipitch_cycle.value ) * ( v_ipitch_level.value * 0.5f );
 	viewent->angles[YAW] -= v_idlescale * sin( pparams->time * v_iyaw_cycle.value ) * v_iyaw_level.value;
 
-	VectorCopy( viewent->angles, viewent->curstate.angles );
-	VectorCopy( viewent->angles, viewent->latched.prevangles );
 }
 
 /*
@@ -541,11 +543,13 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 	pparams->vieworg[2] += bob;
 	VectorAdd( pparams->vieworg, pparams->viewheight, pparams->vieworg );
 
+#ifdef TF15CLIENT_FIXES
 	if ( pparams->health <= 0 )
 	{
 		VectorCopy( dead_viewangles, pparams->viewangles );
 	}
 	else
+#endif
 	{
 		VectorCopy( pparams->cl_viewangles, pparams->viewangles );
 	}
@@ -626,11 +630,13 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 	V_AddIdle( pparams );
 
 	// offsets
+#ifdef TF15CLIENT_FIXES
 	if ( pparams->health <= 0 )
 	{
 		VectorCopy( dead_viewangles, angles );
 	}
 	else
+#endif
 	{
 		VectorCopy( pparams->cl_viewangles, angles );
 	}
@@ -667,11 +673,13 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 	}
 
 	// Give gun our viewangles
+#ifdef TF15CLIENT_FIXES
 	if ( pparams->health <= 0 )
 	{
 		VectorCopy( dead_viewangles, view->angles );
 	}
 	else
+#endif
 	{
 		VectorCopy( pparams->cl_viewangles, view->angles );
 	}
@@ -821,17 +829,23 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 
 	// Store off v_angles before munging for third person
 	v_angles = pparams->viewangles;
+#ifdef TF15CLIENT_FIXES
 	v_client_aimangles = pparams->cl_viewangles;
+#endif
 	v_lastAngles = pparams->viewangles;
 	//v_cl_angles = pparams->cl_viewangles;	// keep old user mouse angles !
 	if ( CL_IsThirdPerson() )
 	{
 		VectorCopy( camAngles, pparams->viewangles );
+#ifdef TF15CLIENT_FIXES
 	}
 
 	// Apply this at all times
 	{
 		float pitch = pparams->viewangles[0];
+#else
+		float pitch = camAngles[0];
+#endif
 
 		// Normalize angles
 		if ( pitch > 180.0f )
@@ -863,6 +877,15 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 			v_angles = pparams->viewangles;
 		}
 	}
+
+	// Update the latched view origin/angles here, this was
+	// previously done in V_CalcGunAngle but that happens
+	// before a bunch of other stuff happens, which nukes
+	// a bunch of the viewbob fx.
+	VectorCopy( view->origin, view->curstate.origin );
+	VectorCopy( view->origin, view->latched.prevorigin );
+	VectorCopy( view->angles, view->curstate.angles );
+	VectorCopy( view->angles, view->latched.prevangles );
 
 	lasttime = pparams->time;
 
@@ -931,7 +954,7 @@ void V_GetChaseOrigin( float *angles, float *origin, float distance, float *retu
 	vec3_t vecEnd;
 	vec3_t forward;
 	vec3_t vecStart;
-	pmtrace_t *trace;
+	pmtrace_t *trace = 0;
 	int maxLoops = 8;
 
 	int ignoreent = -1; // first, ignore no entity
@@ -1215,7 +1238,7 @@ void V_GetDirectedChasePosition( cl_entity_t *ent1, cl_entity_t *ent2, float *an
 		// v_cameraMode = CAM_MODE_FOCUS;
 	}
 
-	if ( ( ent2 == (cl_entity_t *)0xFFFFFFFF ) || ( ent1->player && ( ent1->curstate.solid == SOLID_NOT ) ) )
+	if ( ( ent2 == (cl_entity_t *)(size_t)0xFFFFFFFF ) || ( ent1->player && ( ent1->curstate.solid == SOLID_NOT ) ) )
 	{
 		// we have no second target or player just died
 		V_GetSingleTargetCam( ent1, angle, origin );
@@ -1284,7 +1307,7 @@ void V_GetChasePos( int target, float *cl_angles, float *origin, float *angles )
 			V_GetDirectedChasePosition( ent, gEngfuncs.GetEntityByIndex( g_iUser3 ),
 			                            angles, origin );
 		else
-			V_GetDirectedChasePosition( ent, (cl_entity_t *)0xFFFFFFFF,
+			V_GetDirectedChasePosition( ent, (cl_entity_t *)(size_t)0xFFFFFFFF,
 			                            angles, origin );
 	}
 	else
@@ -1436,7 +1459,7 @@ int V_FindViewModelByWeaponModel( int weaponindex )
 
 	if ( weaponModel )
 	{
-		int len = strlen( weaponModel->name );
+		int len = (int)strlen( weaponModel->name );
 		int i = 0;
 
 		while ( modelmap[i][0] != NULL )
@@ -1583,10 +1606,10 @@ void V_CalcSpectatorRefdef( struct ref_params_s *pparams )
 	{
 		// second renderer cycle, inset window
 		// set inset parameters
-		pparams->viewport[0] = XRES( gHUD.m_Spectator.m_OverviewData.insetWindowX ); // change viewport to inset window
-		pparams->viewport[1] = YRES( gHUD.m_Spectator.m_OverviewData.insetWindowY );
-		pparams->viewport[2] = XRES( gHUD.m_Spectator.m_OverviewData.insetWindowWidth );
-		pparams->viewport[3] = YRES( gHUD.m_Spectator.m_OverviewData.insetWindowHeight );
+		pparams->viewport[0] = XRES_HD( gHUD.m_Spectator.m_OverviewData.insetWindowX ); // change viewport to inset window
+		pparams->viewport[1] = YRES_HD( gHUD.m_Spectator.m_OverviewData.insetWindowY );
+		pparams->viewport[2] = XRES_HD( gHUD.m_Spectator.m_OverviewData.insetWindowWidth );
+		pparams->viewport[3] = YRES_HD( gHUD.m_Spectator.m_OverviewData.insetWindowHeight );
 		pparams->nextView = 0; // on further view
 
 		// override some settings in certain modes

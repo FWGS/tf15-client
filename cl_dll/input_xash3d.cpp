@@ -1,4 +1,5 @@
 #include "hud.h"
+#include "cl_util.h"
 #include "usercmd.h"
 #include "cvardef.h"
 #include "kbutton.h"
@@ -43,7 +44,9 @@ cvar_t *cl_laddermode;
 #define IMPULSE_UP   4
 
 int CL_IsDead( void );
+#ifdef TF15CLIENT_FIXES
 extern Vector dead_viewangles;
+#endif
 
 int iVisibleMouse = 0;
 
@@ -163,11 +166,13 @@ void FWGSInput::IN_Move( float frametime, usercmd_t *cmd )
 		V_StopPitchDrift();
 	}
 #endif
+#ifdef TF15CLIENT_FIXES
 	if ( CL_IsDead() )
 	{
 		viewangles = dead_viewangles; // HACKHACK: see below
 	}
 	else
+#endif
 	{
 		gEngfuncs.GetViewAngles( viewangles );
 	}
@@ -178,8 +183,10 @@ void FWGSInput::IN_Move( float frametime, usercmd_t *cmd )
 	}
 	else
 	{
-		rel_yaw *= sensitivity->value;
-		rel_pitch *= sensitivity->value;
+		float mouse_sensitivity = IN_GetMouseSensitivity();
+
+		rel_yaw *= mouse_sensitivity;
+		rel_pitch *= mouse_sensitivity;
 	}
 	viewangles[YAW] += rel_yaw;
 	if ( fLadder )
@@ -195,6 +202,7 @@ void FWGSInput::IN_Move( float frametime, usercmd_t *cmd )
 	if ( viewangles[PITCH] < -cl_pitchup->value )
 		viewangles[PITCH] = -cl_pitchup->value;
 
+#ifdef TF15CLIENT_FIXES
 	// HACKHACK: change viewangles directly in viewcode,
 	// so viewangles when player is dead will not be changed on server
 	if ( !CL_IsDead() )
@@ -203,6 +211,9 @@ void FWGSInput::IN_Move( float frametime, usercmd_t *cmd )
 	}
 
 	dead_viewangles = viewangles; // keep them actual
+#else
+	gEngfuncs.SetViewAngles( viewangles );
+#endif
 	if ( ac_movecount )
 	{
 		IN_ToggleButtons( ac_forwardmove / ac_movecount, ac_sidemove / ac_movecount );

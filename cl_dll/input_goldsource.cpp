@@ -162,7 +162,9 @@ bool isMouseRelative = false;
 #endif
 
 int CL_IsDead( void );
+#ifdef TF15CLIENT_FIXES
 extern Vector dead_viewangles;
+#endif
 
 // mouse variables
 cvar_t *m_filter;
@@ -257,6 +259,7 @@ cvar_t *joy_advaxisz;
 cvar_t *joy_advaxisr;
 cvar_t *joy_advaxisu;
 cvar_t *joy_advaxisv;
+cvar_t *joy_supported;
 cvar_t *joy_forwardthreshold;
 cvar_t *joy_sidethreshold;
 cvar_t *joy_pitchthreshold;
@@ -627,6 +630,22 @@ void IN_ResetMouse( void )
 
 /*
 ===========
+IN_ResetRelativeMouseState
+===========
+*/
+void IN_ResetRelativeMouseState( void )
+{
+#ifdef _WIN32
+	if ( !m_bRawInput )
+		return;
+#endif
+
+	int deltaX, deltaY;
+	safe_pfnSDL_GetRelativeMouseState( &deltaX, &deltaY );
+}
+
+/*
+===========
 IN_MouseEvent
 ===========
 */
@@ -666,7 +685,7 @@ void IN_ScaleMouse( float *x, float *y )
 	float my = *y;
 
 	// This is the default sensitivity
-	float mouse_senstivity = ( gHUD.GetSensitivity() != 0 ) ? gHUD.GetSensitivity() : sensitivity->value;
+	float mouse_senstivity = ( gHUD.GetSensitivity() != 0 ) ? gHUD.GetSensitivity() : IN_GetMouseSensitivity();
 
 	// Using special accleration values
 	if ( m_customaccel->value != 0 )
@@ -781,7 +800,8 @@ void GoldSourceInput::IN_GetMouseDelta( int *pOutX, int *pOutY )
 #ifdef _WIN32
 		// update m_bRawInput occasionally:
 		const float currentTime = gEngfuncs.GetClientTime();
-		if ( currentTime  - s_flRawInputUpdateTime > 1.0f  || s_flRawInputUpdateTime == 0.0f )
+
+		if ( currentTime - s_flRawInputUpdateTime > 1.0f || s_flRawInputUpdateTime == 0.0f )
 		{
 			s_flRawInputUpdateTime = currentTime;
 
@@ -834,11 +854,13 @@ void GoldSourceInput::IN_MouseMove( float frametime, usercmd_t *cmd )
 	if ( gHUD.m_iIntermission )
 		return; // we can't move during intermission
 
+#ifdef TF15CLIENT_FIXES
 	if ( CL_IsDead() )
 	{
 		viewangles = dead_viewangles; // HACKHACK: see below
 	}
 	else
+#endif
 	{
 		gEngfuncs.GetViewAngles( viewangles );
 	}
@@ -898,6 +920,7 @@ void GoldSourceInput::IN_MouseMove( float frametime, usercmd_t *cmd )
 		}
 	}
 
+#ifdef TF15CLIENT_FIXES
 	// HACKHACK: change viewangles directly in viewcode,
 	// so viewangles when player is dead will not be changed on server
 	if ( !CL_IsDead() )
@@ -906,6 +929,9 @@ void GoldSourceInput::IN_MouseMove( float frametime, usercmd_t *cmd )
 	}
 
 	dead_viewangles = viewangles; // keep them actual
+#else
+	gEngfuncs.SetViewAngles( viewangles );
+#endif
 }
 
 /*
@@ -1538,6 +1564,7 @@ void GoldSourceInput::IN_Init( void )
 	joy_advaxisr = gEngfuncs.pfnRegisterVariable( "joyadvaxisr", "0", 0 );
 	joy_advaxisu = gEngfuncs.pfnRegisterVariable( "joyadvaxisu", "0", 0 );
 	joy_advaxisv = gEngfuncs.pfnRegisterVariable( "joyadvaxisv", "0", 0 );
+	joy_supported = gEngfuncs.pfnRegisterVariable( "joysupported", "1", 0 );
 	joy_forwardthreshold = gEngfuncs.pfnRegisterVariable( "joyforwardthreshold", "0.15", 0 );
 	joy_sidethreshold = gEngfuncs.pfnRegisterVariable( "joysidethreshold", "0.15", 0 );
 	joy_pitchthreshold = gEngfuncs.pfnRegisterVariable( "joypitchthreshold", "0.15", 0 );
@@ -1556,7 +1583,7 @@ void GoldSourceInput::IN_Init( void )
 
 #if _WIN32
 	m_rawinput = gEngfuncs.pfnGetCvarPointer( "m_rawinput" );
-	m_bRawInput			 = m_rawinput && m_rawinput->value != 0;
+	m_bRawInput = m_rawinput && m_rawinput->value != 0;
 	m_bMouseThread		 = gEngfuncs.CheckParm( "-mousethread", NULL ) != NULL;
 	m_mousethread_sleep	 = gEngfuncs.pfnRegisterVariable( "m_mousethread_sleep", "1", FCVAR_ARCHIVE ); // default to less than 1000 Hz
 

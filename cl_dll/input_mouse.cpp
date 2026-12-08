@@ -4,9 +4,28 @@
 #include "cl_util.h"
 
 // shared between backends
+#ifdef TF15CLIENT_FIXES
 Vector dead_viewangles( 0, 0, 0 );
+#endif
 cvar_t *sensitivity;
 cvar_t *in_joystick;
+
+float IN_GetMouseSensitivity( void )
+{
+#ifdef TF15CLIENT_FIXES
+	// Absurdly high sensitivity values can cause the game to hang, so clamp
+	if ( sensitivity->value > 10000.0 )
+	{
+		gEngfuncs.Cvar_SetValue( "sensitivity", 10000.0 );
+	}
+	else if ( sensitivity->value < 0.01 )
+	{
+		gEngfuncs.Cvar_SetValue( "sensitivity", 0.01 );
+	}
+#endif
+
+	return sensitivity->value;
+}
 
 FWGSInput fwgsInput;
 
