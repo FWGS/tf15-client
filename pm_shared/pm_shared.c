@@ -131,6 +131,7 @@ static char grgchTextureType[CTEXTURESMAX];
 
 int g_onladder = 0;
 
+#ifdef TF15CLIENT_FIXES
 static inline void PM_InitTrace( trace_t *trace, const vec3_t end )
 {
 	memset( trace, 0, sizeof( *trace ));
@@ -144,6 +145,7 @@ static void PM_TraceModel( physent_t *pe, float *start, float *end, trace_t *tra
 	PM_InitTrace( trace, end );
 	pmove->PM_TraceModel(pe, start, end, trace);
 }
+#endif
 
 void PM_SwapTextures( int i, int j )
 {
@@ -959,7 +961,7 @@ int PM_FlyMove( void )
 
 		// modify original_velocity so it parallels all of the clip planes
 		//
-		if ( pmove->movetype == MOVETYPE_WALK && ( ( pmove->onground == -1 ) || ( pmove->friction != 1 ) ) ) // relfect player velocity
+		if ( numplanes == 1 && pmove->movetype == MOVETYPE_WALK && ( ( pmove->onground == -1 ) || ( pmove->friction != 1 ) ) )
 		{
 			for ( i = 0; i < numplanes; i++ )
 			{
@@ -1712,7 +1714,7 @@ int PM_CheckStuck( void )
 	//
 	// Deal with precision error in network.
 	//
-	if ( !pmove->server )
+	if ( !pmove->server || !pmove->multiplayer )
 	{
 		// World or BSP model
 		if ( ( hitent == 0 ) || ( pmove->physents[hitent].model != NULL ) )
@@ -2137,7 +2139,11 @@ void PM_LadderMove( physent_t *pLadder )
 		onFloor = false;
 
 	pmove->gravity = 0;
+#ifdef TF15CLIENT_FIXES
 	PM_TraceModel(pLadder, pmove->origin, ladderCenter, &trace);
+#else
+	pmove->PM_TraceModel( pLadder, pmove->origin, ladderCenter, &trace );
+#endif
 	if( trace.fraction != 1.0f )
 	{
 		float forward = 0, right = 0;
@@ -2579,6 +2585,8 @@ void PM_Jump( void )
 	// In the air now.
 	pmove->onground = -1;
 
+	PM_PreventMegaBunnyJumping();
+
 	if ( tfc )
 	{
 		pmove->PM_PlaySound( CHAN_BODY, "player/plyrjmp8.wav", 0.5, ATTN_NORM, 0, PITCH_NORM );
@@ -2983,7 +2991,11 @@ void PM_PlayerMove( qboolean server )
 	{
 		if ( PM_CheckStuck() )
 		{
-			return; // Can't move, we're stuck
+			// Let the user try to duck to get unstuck
+			PM_Duck();
+
+			if ( PM_CheckStuck() )
+				return; // Can't move, we're stuck
 		}
 	}
 
@@ -3329,7 +3341,7 @@ void PM_Move( struct playermove_s *ppmove, int server )
 	}
 
 	// Reset friction after each movement to FrictionModifier Triggers work still.
-	if ( pmove->movetype == MOVETYPE_WALK )
+	if ( !pmove->multiplayer && pmove->movetype == MOVETYPE_WALK )
 	{
 		pmove->friction = 1.0f;
 	}
