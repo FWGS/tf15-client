@@ -186,7 +186,7 @@ void CHudServers::ServerResponse( struct net_response_s *response )
 		if ( response->response )
 		{
 			szresponse = (char *)response->response;
-			len = strlen( szresponse ) + 100 + 1;
+			len = (int)strlen( szresponse ) + 100 + 1;
 			sprintf( sz, "%i", (int)( 1000.0 * response->ping ) );
 
 			browser = new server_t;
@@ -820,7 +820,7 @@ int CHudServers::LoadMasterAddresses( int maxservers, int *count, netadr_t *padr
 			if ( !stricmp( m_szToken, "}" ) )
 				break;
 
-			sprintf( base, "%s", m_szToken );
+			safe_snprintf( base, sizeof( base ), "%s", m_szToken );
 
 			pstart = gEngfuncs.COM_ParseFile( pstart, m_szToken );
 
@@ -839,7 +839,7 @@ int CHudServers::LoadMasterAddresses( int maxservers, int *count, netadr_t *padr
 			if ( !nPort )
 				nPort = nDefaultPort;
 
-			sprintf( szAdr, "%s:%i", base, nPort );
+			safe_snprintf( szAdr, sizeof( szAdr ), "%s:%i", base, nPort );
 
 			// Can we resolve it any better
 			if ( !NET_API->StringToAdr( szAdr, &adr ) )

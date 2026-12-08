@@ -27,7 +27,9 @@
 #include "parsemsg.h"
 #include <string.h>
 
+#ifdef TF15CLIENT_ADDITIONS
 #include "mobility_int.h"
+#endif
 
 DECLARE_MESSAGE( m_Health, Health )
 DECLARE_MESSAGE( m_Health, Damage )
@@ -134,6 +136,7 @@ int CHudHealth::MsgFunc_Damage( const char *pszName, int iSize, void *pbuf )
 	{
 		CalcDamageDirection( vecFrom );
 
+#ifdef TF15CLIENT_ADDITIONS
 		if ( gMobileEngfuncs && damageTaken > 0 )
 		{
 			float time = damageTaken * 4.0f;
@@ -142,6 +145,7 @@ int CHudHealth::MsgFunc_Damage( const char *pszName, int iSize, void *pbuf )
 				time = 200.0f;
 			gMobileEngfuncs->pfnVibrate( time, 0 );
 		}
+#endif
 	}
 
 	return 1;
@@ -224,6 +228,8 @@ int CHudHealth::Draw( float flTime )
 		SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect( m_HUD_cross ) );
 
 		x = CrossWidth + HealthWidth / 2;
+
+		y += (int)( gHUD.m_iFontHeight * 0.2f );
 
 		x = gHUD.DrawHudNumber( x, y, DHN_3DIGITS | DHN_DRAWZERO, m_iHealth, r, g, b );
 

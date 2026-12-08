@@ -174,8 +174,7 @@ void UTIL_StringToVector( float *pVector, const char *pString )
 	char *pstr, *pfront, tempString[128];
 	int j;
 
-	strncpy( tempString, pString, sizeof( tempString ) );
-	tempString[sizeof( tempString ) - 1] = '\0';
+	strlcpy( tempString, pString, sizeof( tempString ) );
 
 	pstr = pfront = tempString;
 
@@ -250,7 +249,7 @@ int UTIL_FindEntityInMap( const char *name, float *origin, float *angle )
 			strcpy( keyname, token );
 
 			// another hack to fix keynames with trailing spaces
-			n = strlen( keyname );
+			n = (int)strlen( keyname );
 			while ( n && keyname[n - 1] == ' ' )
 			{
 				keyname[n - 1] = 0;
@@ -267,7 +266,7 @@ int UTIL_FindEntityInMap( const char *name, float *origin, float *angle )
 
 			if ( token[0] == '}' )
 			{
-				gEngfuncs.Con_DPrintf( "UTIL_FindEntityInMap: closing brace without data" );
+				gEngfuncs.Con_DPrintf( "UTIL_FindEntityInMap: closing brace without data\n" );
 				return 0;
 			}
 
@@ -612,16 +611,16 @@ int CHudSpectator::Draw( float flTime )
 		// check if name would be in inset window
 		if ( m_pip->value != INSET_OFF )
 		{
-			if ( m_vPlayerPos[i][0] > XRES( m_OverviewData.insetWindowX ) && m_vPlayerPos[i][1] > YRES( m_OverviewData.insetWindowY ) && m_vPlayerPos[i][0] < XRES( m_OverviewData.insetWindowX + m_OverviewData.insetWindowWidth ) && m_vPlayerPos[i][1] < YRES( m_OverviewData.insetWindowY + m_OverviewData.insetWindowHeight ) )
+			if ( m_vPlayerPos[i][0] > XRES_HD( m_OverviewData.insetWindowX ) && m_vPlayerPos[i][1] > YRES_HD( m_OverviewData.insetWindowY ) && m_vPlayerPos[i][0] < XRES_HD( m_OverviewData.insetWindowX + m_OverviewData.insetWindowWidth ) && m_vPlayerPos[i][1] < YRES_HD( m_OverviewData.insetWindowY + m_OverviewData.insetWindowHeight ) )
 				continue;
 		}
 
 		color = GetClientColor( i + 1 );
 
 		// draw the players name and health underneath
-		strcpy( string, g_PlayerInfoList[i + 1].name );
+		strlcpy( string, g_PlayerInfoList[i + 1].name, sizeof( string ) );
 
-		lx = strlen( string ) * 3; // 3 is avg. character length :)
+		lx = (int)strlen( string ) * 3; // 3 is avg. character length :)
 
 		DrawSetTextColor( color[0], color[1], color[2] );
 		DrawConsoleString( m_vPlayerPos[i][0] - lx, m_vPlayerPos[i][1], string );
@@ -632,9 +631,10 @@ int CHudSpectator::Draw( float flTime )
 
 void CHudSpectator::DirectorMessage( int iSize, void *pbuf )
 {
-	float value;
+	float f1, f2;
 	char *string;
-	int i;
+	vec3_t v1, v2;
+	int i1, i2, i3;
 
 	BEGIN_READ( pbuf, iSize );
 
@@ -676,19 +676,22 @@ void CHudSpectator::DirectorMessage( int iSize, void *pbuf )
 		}
 		break;
 	case DRC_CMD_CAMERA:
+		v1[0] = READ_COORD(); // position
+		v1[1] = READ_COORD();
+		v1[2] = READ_COORD();
+
+		v2[0] = READ_COORD(); // view angle
+		v2[1] = READ_COORD();
+		v2[2] = READ_COORD();
+
+		f1 = READ_BYTE(); // fov
+		i1 = READ_WORD(); // target
+
 		if ( m_autoDirector->value )
 		{
-			vJumpOrigin[0] = READ_COORD(); // position
-			vJumpOrigin[1] = READ_COORD();
-			vJumpOrigin[2] = READ_COORD();
-
-			vJumpAngles[0] = READ_COORD(); // view angle
-			vJumpAngles[1] = READ_COORD();
-			vJumpAngles[2] = READ_COORD();
-
 			SetModes( OBS_ROAMING, -1 );
-			SetCameraView( vJumpOrigin, vJumpAngles, READ_BYTE() );
-			m_ChaseEntity = READ_WORD();
+			SetCameraView( v1, v2, f1 );
+			m_ChaseEntity = i1;
 		}
 		break;
 	case DRC_CMD_MESSAGE:
@@ -711,8 +714,7 @@ void CHudSpectator::DirectorMessage( int iSize, void *pbuf )
 		msg->holdtime = READ_FLOAT(); // holdtime
 		msg->fxtime = READ_FLOAT();   // fxtime;
 
-				strncpy( m_HUDMessageText[m_lastHudMessage], READ_STRING(), 127 );
-				m_HUDMessageText[m_lastHudMessage][127] = 0;	// text 
+		strlcpy( m_HUDMessageText[m_lastHudMessage], READ_STRING(), 128 );
 
 		msg->pMessage = m_HUDMessageText[m_lastHudMessage];
 		msg->pName = "HUD_MESSAGE";
@@ -725,13 +727,13 @@ void CHudSpectator::DirectorMessage( int iSize, void *pbuf )
 	break;
 	case DRC_CMD_SOUND:
 		string = READ_STRING();
-		value = READ_FLOAT();
+		f1 = READ_FLOAT();
 
-		// gEngfuncs.Con_Printf("DRC_CMD_FX_SOUND: %s %.2f\n", string, value );
-		gEngfuncs.pEventAPI->EV_PlaySound( 0, v_origin, CHAN_BODY, string, value, ATTN_NORM, 0, PITCH_NORM );
+		// gEngfuncs.Con_Printf("DRC_CMD_FX_SOUND: %s %.2f\n", string, f1 );
+		gEngfuncs.pEventAPI->EV_PlaySound( 0, v_origin, CHAN_BODY, string, f1, ATTN_NORM, 0, PITCH_NORM );
 		break;
 	case DRC_CMD_TIMESCALE:
-		value = READ_FLOAT();
+		f1 = READ_FLOAT();
 		break;
 	case DRC_CMD_STATUS:
 		READ_LONG();                      // total number of spectator slots
@@ -749,37 +751,42 @@ void CHudSpectator::DirectorMessage( int iSize, void *pbuf )
 		gEngfuncs.pfnFilteredClientCmd( READ_STRING() );
 		break;
 	case DRC_CMD_CAMPATH:
+		v1[0] = READ_COORD(); // position
+		v1[1] = READ_COORD();
+		v1[2] = READ_COORD();
+
+		v2[0] = READ_COORD(); // view angle
+		v2[1] = READ_COORD();
+		v2[2] = READ_COORD();
+		f1 = READ_BYTE(); // fov
+		i1 = READ_BYTE(); // flags
+
 		if ( m_autoDirector->value )
 		{
-			vJumpOrigin[0] = READ_COORD(); // position
-			vJumpOrigin[1] = READ_COORD();
-			vJumpOrigin[2] = READ_COORD();
-
-			vJumpAngles[0] = READ_COORD(); // view angle
-			vJumpAngles[1] = READ_COORD();
-			vJumpAngles[2] = READ_COORD();
 			SetModes( OBS_ROAMING, -1 );
-			SetCameraView( vJumpOrigin, vJumpAngles, READ_BYTE() );
+			SetCameraView( v1, v2, f1 );
 		}
 		break;
 	case DRC_CMD_WAYPOINTS:
-		i = READ_BYTE();
+		i1 = READ_BYTE();
 		m_NumWayPoints = 0;
 		m_WayPoint = 0;
 
-		for ( int x = 0; x < i; x++ )
+		for ( i2 = 0; i2 < i1; i2++ )
 		{
-			value = gHUD.m_flTime + (float)( READ_SHORT() ) / 100.0f;
+			f1 = gHUD.m_flTime + (float)( READ_SHORT() ) / 100.0f;
 
-			vJumpOrigin[0] = READ_COORD(); // position
-			vJumpOrigin[1] = READ_COORD();
-			vJumpOrigin[2] = READ_COORD();
+			v1[0] = READ_COORD(); // position
+			v1[1] = READ_COORD();
+			v1[2] = READ_COORD();
 
-			vJumpAngles[0] = READ_COORD(); // view angle
-			vJumpAngles[1] = READ_COORD();
-			vJumpAngles[2] = READ_COORD();
+			v2[0] = READ_COORD(); // view angle
+			v2[1] = READ_COORD();
+			v2[2] = READ_COORD();
+			f2 = READ_BYTE(); // fov
+			i3 = READ_BYTE(); // flags
 
-			AddWaypoint( value, vJumpOrigin, vJumpAngles, READ_BYTE(), READ_BYTE() );
+			AddWaypoint( f1, v1, v2, f2, i3 );
 		}
 
 		// gEngfuncs.Con_Printf("CHudSpectator::DirectorMessage: waypoints %i.\n", m_NumWayPoints );
@@ -820,9 +827,9 @@ void CHudSpectator::FindNextPlayer( bool bReverse )
 	// if we are NOT in HLTV mode, spectator targets are set on server
 	if ( !gEngfuncs.IsSpectateOnly() )
 	{
-		char cmdstring[32];
+		char cmdstring[256];
 		// forward command to server
-		sprintf( cmdstring, "follownext %i", bReverse ? 1 : 0 );
+		safe_snprintf( cmdstring, sizeof( cmdstring ), "follownext %i", bReverse ? 1 : 0 );
 		gEngfuncs.pfnServerCmd( cmdstring );
 		return;
 	}
@@ -887,9 +894,9 @@ void CHudSpectator::FindPlayer( const char *name )
 	// if we are NOT in HLTV mode, spectator targets are set on server
 	if ( !gEngfuncs.IsSpectateOnly() )
 	{
-		char cmdstring[32];
+		char cmdstring[256];
 		// forward command to server
-		sprintf( cmdstring, "follow %s", name );
+		safe_snprintf( cmdstring, sizeof( cmdstring ), "follow %s", name );
 		gEngfuncs.pfnServerCmd( cmdstring );
 		return;
 	}
@@ -1063,12 +1070,19 @@ void CHudSpectator::SetModes( int iNewMainMode, int iNewInsetMode )
 		return;
 	}
 
+	m_IsInterpolating = false;
+	m_ChaseEntity = 0;
+
 	// main modes ettings will override inset window settings
 	if ( iNewMainMode != g_iUser1 )
 	{
 		// if we are NOT in HLTV mode, main spectator mode is set on server
 		if ( !gEngfuncs.IsSpectateOnly() )
 		{
+			char cmdstring[256];
+			// forward command to server
+			safe_snprintf( cmdstring, sizeof( cmdstring ), "specmode %i", iNewMainMode );
+			gEngfuncs.pfnServerCmd( cmdstring );
 			return;
 		}
 
@@ -1138,7 +1152,7 @@ void CHudSpectator::SetModes( int iNewMainMode, int iNewInsetMode )
 		char string[128];
 		sprintf( string, "#Spec_Mode%d", g_iUser1 );
 		sprintf( string, "%c%s", HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString( string ) );
-		gHUD.m_TextMessage.MsgFunc_TextMsg( NULL, strlen( string ) + 1, string );
+		gHUD.m_TextMessage.MsgFunc_TextMsg( NULL, (int)strlen( string ) + 1, string );
 	}
 
 	gViewPort->UpdateSpectatorPanel();
@@ -1384,6 +1398,9 @@ void CHudSpectator::DrawOverviewLayer()
 				gEngfuncs.pTriAPI->TexCoord2f( 0, 1 );
 				gEngfuncs.pTriAPI->Vertex3f( x, y + yStep, z );
 				gEngfuncs.pTriAPI->End();
+#ifdef TF15CLIENT_FIXES
+				gEngfuncs.pTriAPI->RenderMode( kRenderNormal );
+#endif
 
 				frame++;
 				x += xStep;
@@ -1423,6 +1440,9 @@ void CHudSpectator::DrawOverviewLayer()
 				gEngfuncs.pTriAPI->TexCoord2f( 1, 0 );
 				gEngfuncs.pTriAPI->Vertex3f( x, y + yStep, z );
 				gEngfuncs.pTriAPI->End();
+#ifdef TF15CLIENT_FIXES
+				gEngfuncs.pTriAPI->RenderMode( kRenderNormal );
+#endif
 
 				frame++;
 
@@ -1625,6 +1645,9 @@ void CHudSpectator::DrawOverviewEntities()
 	gEngfuncs.pTriAPI->TexCoord2f( 1.0f, 1.0f );
 	gEngfuncs.pTriAPI->Vertex3f( x + left[0], y + left[1], ( z + left[2] ) * zScale );
 	gEngfuncs.pTriAPI->End();
+#ifdef TF15CLIENT_FIXES
+	gEngfuncs.pTriAPI->RenderMode( kRenderNormal );
+#endif
 }
 
 void CHudSpectator::DrawOverview()
@@ -1755,8 +1778,8 @@ void CHudSpectator::CheckSettings()
 		if ( gEngfuncs.IsSpectateOnly() )
 		{
 			// tell proxy our new chat mode
-			char chatcmd[32];
-			sprintf( chatcmd, "ignoremsg %i", m_chatEnabled ? 0 : 1 );
+			char chatcmd[256];
+			safe_snprintf( chatcmd, sizeof( chatcmd ), "ignoremsg %i", m_chatEnabled ? 0 : 1 );
 			gEngfuncs.pfnServerCmd( chatcmd );
 		}
 	}
@@ -1830,6 +1853,12 @@ void CHudSpectator::Reset()
 	}
 
 	memset( &m_OverviewEntities, 0, sizeof( m_OverviewEntities ) );
+
+	m_FOV = 90.0f;
+
+	m_IsInterpolating = false;
+
+	m_ChaseEntity = 0;
 
 	SetSpectatorStartPosition();
 }

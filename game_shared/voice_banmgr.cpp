@@ -7,6 +7,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include "safe_snprintf.h"
 #include "voice_banmgr.h"
 
 #define BANMGR_FILEVERSION 1
@@ -38,28 +39,25 @@ bool CVoiceBanMgr::Init( char const *pGameDir )
 	Term();
 
 	char filename[512];
-	_snprintf( filename, sizeof( filename ), "%s/%s", pGameDir, g_pBanMgrFilename );
+	safe_snprintf( filename, sizeof( filename ), "%s/%s", pGameDir, g_pBanMgrFilename );
 
 	// Load in the squelch file.
 	FILE *fp = fopen( filename, "rb" );
 	if ( fp )
 	{
 		int version;
-		if( sizeof(version) == fread( &version, 1, sizeof(version), fp ) )
+		if( sizeof(version) == fread( &version, 1, sizeof(version), fp ) &&
+			version == BANMGR_FILEVERSION )
 		{
-			if( version == BANMGR_FILEVERSION )
+			fseek( fp, 0, SEEK_END );
+			int nIDs = ( ftell( fp ) - sizeof(version) ) / 16;
+			fseek( fp, sizeof(version), SEEK_SET );
+
+			for( int i = 0; i < nIDs; i++ )
 			{
-				fseek( fp, 0, SEEK_END );
-				int nIDs = ( ftell( fp ) - sizeof(version) ) / 16;
-				fseek( fp, sizeof(version), SEEK_SET );
-
-				for( int i = 0; i < nIDs; i++ )
-				{
-					char playerID[16];
-
-					if( sizeof(playerID) == fread( playerID, 1, sizeof(playerID), fp ) )
-						AddBannedPlayer( playerID );
-				}
+				char playerID[16];
+				if( sizeof(playerID) == fread( playerID, 1, sizeof(playerID), fp ) )
+				AddBannedPlayer( playerID );
 			}
 		}
 
@@ -90,7 +88,7 @@ void CVoiceBanMgr::SaveState( char const *pGameDir )
 {
 	// Save the file out.
 	char filename[512];
-	_snprintf( filename, sizeof( filename ), "%s/%s", pGameDir, g_pBanMgrFilename );
+	safe_snprintf( filename, sizeof( filename ), "%s/%s", pGameDir, g_pBanMgrFilename );
 
 	FILE *fp = fopen( filename, "wb" );
 	if ( fp )

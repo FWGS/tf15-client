@@ -305,12 +305,14 @@ void CHudAmmo::Reset( void )
 	gWR.Reset();
 	gHR.Reset();
 
+#ifdef TF15CLIENT_FIXES
 	//VidInit();
 	wrect_t nullrc = {
 		0,
 	};
 	SetCrosshair( 0, nullrc, 0, 0, 0 ); // reset crosshair
 	m_pWeapon = NULL;                   // reset last weapon
+#endif
 }
 
 int CHudAmmo::VidInit( void )
@@ -323,7 +325,11 @@ int CHudAmmo::VidInit( void )
 	giBucketWidth = gHUD.GetSpriteRect( m_HUD_bucket0 ).right - gHUD.GetSpriteRect( m_HUD_bucket0 ).left;
 	giBucketHeight = gHUD.GetSpriteRect( m_HUD_bucket0 ).bottom - gHUD.GetSpriteRect( m_HUD_bucket0 ).top;
 
+#ifdef TF15CLIENT_FIXES
 	gHR.iHistoryGap = gHUD.GetSpriteRect( m_HUD_bucket0 ).bottom - gHUD.GetSpriteRect( m_HUD_bucket0 ).top;
+#else
+	gHR.iHistoryGap = Q_max( gHR.iHistoryGap, gHUD.GetSpriteRect( m_HUD_bucket0 ).bottom - gHUD.GetSpriteRect( m_HUD_bucket0 ).top );
+#endif
 
 	// If we've already loaded weapons, let's get new sprites
 	gWR.LoadAllWeaponSprites();
@@ -582,8 +588,10 @@ int CHudAmmo::MsgFunc_CurWeapon( const char *pszName, int iSize, void *pbuf )
 	if ( iId < 1 )
 	{
 		SetCrosshair( 0, nullrc, 0, 0, 0 );
+#ifdef TF15CLIENT_FIXES
 		// Clear out the weapon so we don't keep drawing the last active weapon's ammo. - Solokiller
 		m_pWeapon = 0;
+#endif
 		return 0;
 	}
 
@@ -649,8 +657,7 @@ int CHudAmmo::MsgFunc_WeaponList( const char *pszName, int iSize, void *pbuf )
 
 	WEAPON Weapon;
 
-	strncpy( Weapon.szName, READ_STRING(), sizeof(Weapon.szName) );
-	Weapon.szName[sizeof(Weapon.szName) - 1] = '\0';
+	strlcpy( Weapon.szName, READ_STRING(), sizeof( Weapon.szName ) );
 
 	Weapon.iAmmoType = (int)READ_CHAR();	
 	
@@ -895,6 +902,7 @@ int CHudAmmo::Draw( float flTime )
 
 	// Does this weapon have a clip?
 	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
+	y += (int)( gHUD.m_iFontHeight * 0.2f );
 
 	// Does weapon have any ammo at all?
 	if ( m_pWeapon->iAmmoType > 0 )
@@ -1193,7 +1201,7 @@ client_sprite_t *GetSpriteList( client_sprite_t *pList, const char *psz, int iRe
 
 	while ( i-- )
 	{
-		if ( ( !strcmp( psz, p->szName ) ) && ( p->iRes == iRes ) )
+		if ( p->iRes == iRes && !strcmp( psz, p->szName ) )
 			return p;
 		p++;
 	}

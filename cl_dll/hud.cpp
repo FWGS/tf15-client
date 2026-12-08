@@ -35,8 +35,10 @@
 hud_player_info_t g_PlayerInfoList[MAX_PLAYERS + 1];    // player info from the engine
 extra_player_info_t g_PlayerExtraInfo[MAX_PLAYERS + 1]; // additional player info sent directly to the client dll
 
+#ifdef TF15CLIENT_ADDITIONS
 cvar_t *hud_textmode;
 float g_hud_text_color[3];
+#endif
 
 class CHLVoiceStatusHelper : public IVoiceStatusHelper
 {
@@ -361,7 +363,9 @@ void CHud::Init( void )
 	CVAR_CREATE( "hud_classautokill", "1", FCVAR_ARCHIVE | FCVAR_USERINFO ); // controls whether or not to suicide immediately on TF class switch
 	CVAR_CREATE( "hud_takesshots", "0", FCVAR_ARCHIVE );                     // controls whether or not to automatically take screenshots at the end of a round
 	tfc_newmodels = CVAR_CREATE( "tfc_newmodels", "1", FCVAR_ARCHIVE | FCVAR_CLIENTDLL );
+#ifdef TF15CLIENT_ADDITIONS
 	hud_textmode = CVAR_CREATE( "hud_textmode", "0", FCVAR_ARCHIVE );
+#endif
 
 	m_iLogo = 0;
 	m_iFOV = 0;
@@ -408,9 +412,14 @@ void CHud::Init( void )
 
 	m_Menu.Init();
 
-	// ServersInit();
+	m_Benchmark.Init();
+
+	ServersInit();
 
 	MsgFunc_ResetHUD( 0, 0, NULL );
+
+	gEngfuncs.pfnClientCmd( "richpresence_gamemode\n" );
+	gEngfuncs.pfnClientCmd( "richpresence_update\n" );
 }
 
 // CHud destructor
@@ -504,8 +513,7 @@ void CHud::VidInit( void )
 					sprintf( sz, "sprites/%s.spr", p->szSprite );
 					m_rghSprites[index] = SPR_Load( sz );
 					m_rgrcRects[index] = p->rc;
-					strncpy( &m_rgszSpriteNames[index * MAX_SPRITE_NAME_LENGTH], p->szName, MAX_SPRITE_NAME_LENGTH - 1 );
-					m_rgszSpriteNames[index * MAX_SPRITE_NAME_LENGTH + ( MAX_SPRITE_NAME_LENGTH - 1 )] = '\0';
+					strlcpy( &m_rgszSpriteNames[index * MAX_SPRITE_NAME_LENGTH], p->szName, MAX_SPRITE_NAME_LENGTH );
 					index++;
 				}
 
@@ -547,8 +555,7 @@ void CHud::VidInit( void )
 				sprintf( sz, "sprites/%s.spr", p->szSprite );
 				m_rghSprites[index] = SPR_Load( sz );
 				m_rgrcRects[index] = p->rc;
-				strncpy( &m_rgszSpriteNames[index * MAX_SPRITE_NAME_LENGTH], p->szName, MAX_SPRITE_NAME_LENGTH - 1 );
-				m_rgszSpriteNames[index * MAX_SPRITE_NAME_LENGTH + ( MAX_SPRITE_NAME_LENGTH - 1 )] = '\0';
+				strlcpy( &m_rgszSpriteNames[index * MAX_SPRITE_NAME_LENGTH], p->szName, MAX_SPRITE_NAME_LENGTH );
 				index++;
 			}
 
@@ -559,6 +566,7 @@ void CHud::VidInit( void )
 	// assumption: number_1, number_2, etc, are all listed and loaded sequentially
 	m_HUD_number_0 = GetSpriteIndex( "number_0" );
 
+#ifdef TF15CLIENT_FIXES
 	if ( m_HUD_number_0 == -1 )
 	{
 		const char *msg = "There is something wrong with your game data! Please, reinstall\n";
@@ -570,6 +578,7 @@ void CHud::VidInit( void )
 
 		return;
 	}
+#endif
 
 	m_iFontHeight = m_rgrcRects[m_HUD_number_0].bottom - m_rgrcRects[m_HUD_number_0].top;
 
@@ -588,6 +597,7 @@ void CHud::VidInit( void )
 	m_AmmoSecondary.VidInit();
 	m_TextMessage.VidInit();
 	m_StatusIcons.VidInit();
+	m_Benchmark.VidInit();
 	GetClientVoiceMgr()->VidInit();
 }
 
@@ -613,7 +623,7 @@ void COM_FileBase( const char *in, char *out )
 {
 	int len, start, end;
 
-	len = strlen( in );
+	len = (int)strlen( in );
 
 	// scan backward for '.'
 	end = len - 1;
@@ -639,10 +649,7 @@ void COM_FileBase( const char *in, char *out )
 	len = end - start + 1;
 
 	// Copy partial string
-	strncpy( out, &in[start], len );
-
-	// Terminate it
-	out[len] = 0;
+	strlcpy( out, &in[start], len + 1 );
 }
 
 /*
@@ -702,29 +709,32 @@ int CHud::MsgFunc_SetFOV( const char *pszName, int iSize, void *pbuf )
 	int newfov = READ_BYTE();
 	int def_fov = CVAR_GET_FLOAT( "default_fov" );
 
-	g_lastFOV = newfov;
+	if ( !cl_lw || !cl_lw->value )
+	{
+		g_lastFOV = newfov;
 
-	if ( newfov == 0 )
-	{
-		m_iFOV = def_fov;
-	}
-	else
-	{
-		m_iFOV = newfov;
-	}
+		if ( newfov == 0 )
+		{
+			m_iFOV = def_fov;
+		}
+		else
+		{
+			m_iFOV = newfov;
+		}
 
-	// the clients fov is actually set in the client data update section of the hud
+		// the clients fov is actually set in the client data update section of the hud
 
-	// Set a new sensitivity
-	if ( m_iFOV == def_fov )
-	{
-		// reset to saved sensitivity
-		m_flMouseSensitivity = 0;
-	}
-	else
-	{
-		// set a new sensitivity that is proportional to the change from the FOV default
-		m_flMouseSensitivity = sensitivity->value * ( (float)newfov / (float)def_fov ) * CVAR_GET_FLOAT( "zoom_sensitivity_ratio" );
+		// Set a new sensitivity
+		if ( m_iFOV == def_fov )
+		{
+			// reset to saved sensitivity
+			m_flMouseSensitivity = 0;
+		}
+		else
+		{
+			// set a new sensitivity that is proportional to the change from the FOV default
+			m_flMouseSensitivity = IN_GetMouseSensitivity() * ( (float)newfov / (float)def_fov ) * CVAR_GET_FLOAT( "zoom_sensitivity_ratio" );
+		}
 	}
 
 	return 1;

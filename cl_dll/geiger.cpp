@@ -61,7 +61,16 @@ int CHudGeiger::MsgFunc_Geiger( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
+#ifdef TF15CLIENT_FIXES
 int CHudGeiger::Draw( float flTime )
+{
+	return 1;
+}
+
+void CHudGeiger::Think()
+#else
+int CHudGeiger::Draw( float flTime )
+#endif
 {
 	int pct;
 	float flvol = 0.0f;
@@ -179,5 +188,7 @@ int CHudGeiger::Draw( float flTime )
 		}
 	}
 
+#ifndef TF15CLIENT_FIXES
 	return 1;
+#endif
 }

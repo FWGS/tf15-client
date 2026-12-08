@@ -116,7 +116,8 @@ int CHudBattery::Draw( float flTime )
 	int iOffset = ( m_prc1->bottom - m_prc1->top ) / 6;
 
 	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
-	x = ScreenWidth / 5;
+
+	x = 3 * ( m_prc1->right - m_prc1->left );
 
 	// make sure we have the right sprite handles
 	if ( !m_hSprite1 )
@@ -134,6 +135,7 @@ int CHudBattery::Draw( float flTime )
 	}
 
 	x += ( m_prc1->right - m_prc1->left );
+	y += (int)( gHUD.m_iFontHeight * 0.2f );
 	x = gHUD.DrawHudNumber( x, y, DHN_3DIGITS | DHN_DRAWZERO, m_iBat, r, g, b );
 
 	return 1;

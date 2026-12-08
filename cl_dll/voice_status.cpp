@@ -359,8 +359,12 @@ void CVoiceStatus::CreateEntities()
 
 void CVoiceStatus::UpdateSpeakerStatus( int entindex, qboolean bTalking )
 {
-	if ( !*m_pParentPanel )
+	cvar_t *pVoiceLoopback = NULL;
+
+	if ( !m_pParentPanel || !*m_pParentPanel )
+	{
 		return;
+	}
 
 	if ( gEngfuncs.pfnGetCvarFloat( "voice_clientdebug" ) )
 	{
@@ -368,6 +372,8 @@ void CVoiceStatus::UpdateSpeakerStatus( int entindex, qboolean bTalking )
 		sprintf( msg, "CVoiceStatus::UpdateSpeakerStatus: ent %d talking = %d\n", entindex, bTalking );
 		gEngfuncs.pfnConsolePrint( msg );
 	}
+
+	int iLocalPlayerIndex = gEngfuncs.GetLocalPlayer()->index;
 
 	// Is it the local player talking?
 	if ( entindex == -1 )
@@ -378,12 +384,19 @@ void CVoiceStatus::UpdateSpeakerStatus( int entindex, qboolean bTalking )
 			// Enable voice for them automatically if they try to talk.
 			gEngfuncs.pfnClientCmd( "voice_modenable 1" );
 		}
+
+		// now set the player index to the correct index for the local player
+		// this will allow us to have the local player's icon flash in the scoreboard
+		entindex = iLocalPlayerIndex;
+
+		pVoiceLoopback = gEngfuncs.pfnGetCvarPointer( "voice_loopback" );
 	}
 	else if ( entindex == -2 )
 	{
 		m_bServerAcked = !!bTalking;
 	}
-	else if ( entindex >= 0 && entindex <= VOICE_MAX_PLAYERS )
+
+	if ( entindex >= 0 && entindex <= VOICE_MAX_PLAYERS )
 	{
 		int iClient = entindex - 1;
 		if ( iClient < 0 )
@@ -398,35 +411,38 @@ void CVoiceStatus::UpdateSpeakerStatus( int entindex, qboolean bTalking )
 			// If we don't have a label for this guy yet, then create one.
 			if ( !pLabel )
 			{
-				if ( ( pLabel = GetFreeVoiceLabel() ) )
+				// if this isn't the local player (unless they have voice_loopback on)
+				if ( ( entindex != iLocalPlayerIndex ) || ( pVoiceLoopback && pVoiceLoopback->value ) )
 				{
-					// Get the name from the engine.
-					hud_player_info_t info;
-					memset( &info, 0, sizeof( info ) );
-					GetPlayerInfo( entindex, &info );
+					if ( ( pLabel = GetFreeVoiceLabel() ) )
+					{
+						// Get the name from the engine.
+						hud_player_info_t info;
+						memset( &info, 0, sizeof( info ) );
+						GetPlayerInfo( entindex, &info );
 
 						char paddedName[512];
-						_snprintf( paddedName, sizeof( paddedName ) - 1, "%s   ", info.name );
-						paddedName[sizeof(paddedName) - 1] = '\0';
+						safe_snprintf( paddedName, sizeof( paddedName ), "%s   ", info.name );
 
-					int color[3];
-					m_pHelper->GetPlayerTextColor( entindex, color );
+						int color[3];
+						m_pHelper->GetPlayerTextColor( entindex, color );
 
-					if ( pLabel->m_pBackground )
-					{
-						pLabel->m_pBackground->setBgColor( color[0], color[1], color[2], 135 );
-						pLabel->m_pBackground->setParent( *m_pParentPanel );
-						pLabel->m_pBackground->setVisible( m_pHelper->CanShowSpeakerLabels() );
+						if ( pLabel->m_pBackground )
+						{
+							pLabel->m_pBackground->setBgColor( color[0], color[1], color[2], 135 );
+							pLabel->m_pBackground->setParent( *m_pParentPanel );
+							pLabel->m_pBackground->setVisible( m_pHelper->CanShowSpeakerLabels() );
+						}
+
+						if ( pLabel->m_pLabel )
+						{
+							pLabel->m_pLabel->setFgColor( 255, 255, 255, 0 );
+							pLabel->m_pLabel->setBgColor( 0, 0, 0, 255 );
+							pLabel->m_pLabel->setText( "%s", paddedName );
+						}
+
+						pLabel->m_clientindex = iClient;
 					}
-
-					if ( pLabel->m_pLabel )
-					{
-						pLabel->m_pLabel->setFgColor( 255, 255, 255, 0 );
-						pLabel->m_pLabel->setBgColor( 0, 0, 0, 255 );
-						pLabel->m_pLabel->setText( paddedName );
-					}
-
-					pLabel->m_clientindex = iClient;
 				}
 			}
 		}
@@ -473,8 +489,9 @@ void CVoiceStatus::UpdateServerState( bool bForce )
 		{
 			int len;
 			char msg[256];
-			len = safe_snprintf(msg, sizeof( msg ), "CVoiceStatus::UpdateServerState: Sending '%s'\n", str);
-			if( len < 0 ) strcpy(&msg[sizeof( msg ) - 2], "\n" );
+			len = safe_snprintf( msg, sizeof( msg ), "CVoiceStatus::UpdateServerState: Sending '%s'\n", str );
+			if ( len < 0 )
+				strcpy( &msg[sizeof( msg ) - 2], "\n" );
 			gEngfuncs.pfnConsolePrint( msg );
 		}
 	}
@@ -484,9 +501,9 @@ void CVoiceStatus::UpdateServerState( bool bForce )
 
 	for ( unsigned long dw = 0; dw < VOICE_MAX_PLAYERS_DW; dw++ )
 	{
-		unsigned long serverBanMask = 0;
-		unsigned long banMask = 0;
-		for ( unsigned long i = 0; i < 32; i++ )
+		unsigned int serverBanMask = 0;
+		unsigned int banMask = 0;
+		for ( unsigned int i = 0; i < 32; i++ )
 		{
 			char playerID[16];
 			if ( !gEngfuncs.GetPlayerUniqueID( i + 1, playerID ) )
@@ -504,7 +521,7 @@ void CVoiceStatus::UpdateServerState( bool bForce )
 
 		// Ok, the server needs to be updated.
 		char numStr[512];
-		sprintf( numStr, " %lu", banMask );
+		sprintf( numStr, " %x", banMask );
 		strcat( str, numStr );
 	}
 

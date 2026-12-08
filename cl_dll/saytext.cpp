@@ -128,8 +128,7 @@ int CHudSayText::Draw( float flTime )
 				static char buf[MAX_PLAYER_NAME_LENGTH + 32];
 
 				// draw the first x characters in the player color
-				strncpy( buf, g_szLineBuffer[i], Q_min(g_iNameLengths[i], MAX_PLAYER_NAME_LENGTH + 31 ) );
-				buf[Q_min( g_iNameLengths[i], MAX_PLAYER_NAME_LENGTH + 31 )] = 0;
+				strlcpy( buf, g_szLineBuffer[i], Q_min( g_iNameLengths[i] + 1, MAX_PLAYER_NAME_LENGTH + 32 ) );
 				DrawSetTextColor( g_pflNameColors[i][0], g_pflNameColors[i][1], g_pflNameColors[i][2] );
 				int x = DrawConsoleString( LINE_START, y, buf );
 
@@ -198,13 +197,13 @@ void CHudSayText::SayTextPrint( const char *pszBuf, int iBufSize, int clientInde
 
 			if ( nameInString )
 			{
-				g_iNameLengths[i] = strlen( pName ) + ( nameInString - pszBuf );
+				g_iNameLengths[i] = (int)strlen( pName ) + (int)( nameInString - pszBuf );
 				g_pflNameColors[i] = GetClientColor( clientIndex );
 			}
 		}
 	}
 
-	strncpy( g_szLineBuffer[i], pszBuf, Q_max( iBufSize - 1, MAX_CHARS_PER_LINE - 1 ) );
+	strlcpy( g_szLineBuffer[i], pszBuf, Q_max( iBufSize, MAX_CHARS_PER_LINE ) );
 
 	// make sure the text fits in one line
 	EnsureTextFitsInOneLineAndWrapIfHaveTo( i );
@@ -293,8 +292,8 @@ void CHudSayText::EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 				// copy remaining string into next buffer,  making sure it starts with a space character
 				if ( (char)*last_break == (char)' ' )
 				{
-					int linelen = strlen( g_szLineBuffer[j] );
-					int remaininglen = strlen( last_break );
+					int linelen = (int)strlen( g_szLineBuffer[j] );
+					int remaininglen = (int)strlen( last_break );
 
 					if ( ( linelen - remaininglen ) <= MAX_CHARS_PER_LINE )
 						strcat( g_szLineBuffer[j], last_break );

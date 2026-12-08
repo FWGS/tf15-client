@@ -54,9 +54,11 @@ int CHud::MsgFunc_ResetHUD( const char *pszName, int iSize, void *pbuf )
 	// reset concussion effect
 	m_iConcussionEffect = 0;
 
+#ifdef TF15CLIENT_FIXES
 	// Vit_amiN: reset the FOV
 	m_iFOV = 0; // default_fov
 	g_lastFOV = 0.0f;
+#endif
 
 	return 1;
 }
@@ -95,6 +97,13 @@ int CHud::MsgFunc_GameMode( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
 	m_Teamplay = READ_BYTE();
+
+	if ( m_Teamplay )
+		gEngfuncs.pfnClientCmd( "richpresence_gamemode Teamplay\n" );
+	else
+		gEngfuncs.pfnClientCmd( "richpresence_gamemode\n" );
+
+	gEngfuncs.pfnClientCmd( "richpresence_update\n" );
 
 	return 1;
 }

@@ -19,6 +19,7 @@
 
 #include "hud.h"
 #include "cl_util.h"
+#include "bench.h"
 
 #include "vgui_TeamFortressViewport.h"
 
@@ -70,7 +71,7 @@ void CHud::Think( void )
 	else
 	{
 		// set a new sensitivity that is proportional to the change from the FOV default
-		m_flMouseSensitivity = sensitivity->value * ( (float)newfov / (float)default_fov->value ) * CVAR_GET_FLOAT( "zoom_sensitivity_ratio" );
+		m_flMouseSensitivity = IN_GetMouseSensitivity() * ( (float)newfov / (float)Q_max( default_fov->value, 90 ) ) * CVAR_GET_FLOAT( "zoom_sensitivity_ratio" );
 	}
 
 	// think about default fov
@@ -80,7 +81,12 @@ void CHud::Think( void )
 		m_iFOV = Q_max( default_fov->value, 90 );
 	}
 
-	// Bench_CheckStart();
+	if ( gEngfuncs.IsSpectateOnly() )
+	{
+		m_iFOV = m_Spectator.GetFOV();
+	}
+
+	Bench_CheckStart();
 }
 
 // Redraw
@@ -138,22 +144,19 @@ int CHud::Redraw( float flTime, int intermission )
 
 		while ( pList )
 		{
-#if 0
 			if ( !Bench_Active() )
 			{
-#endif
-			if ( !intermission )
-			{
-				if ( ( pList->p->m_iFlags & HUD_ACTIVE ) && !( m_iHideHUDDisplay & HIDEHUD_ALL ) )
-					pList->p->Draw( flTime );
-			}
-			else
-			{
-				// it's an intermission,  so only draw hud elements that are set to draw during intermissions
-				if ( pList->p->m_iFlags & HUD_INTERMISSION )
-					pList->p->Draw( flTime );
-			}
-#if 0
+				if ( !intermission )
+				{
+					if ( ( pList->p->m_iFlags & HUD_ACTIVE ) && !( m_iHideHUDDisplay & HIDEHUD_ALL ) )
+						pList->p->Draw( flTime );
+				}
+				else
+				{
+					// it's an intermission,  so only draw hud elements that are set to draw during intermissions
+					if ( pList->p->m_iFlags & HUD_INTERMISSION )
+						pList->p->Draw( flTime );
+				}
 			}
 			else
 			{
@@ -162,7 +165,6 @@ int CHud::Redraw( float flTime, int intermission )
 					pList->p->Draw( flTime );
 				}
 			}
-#endif
 			pList = pList->pNext;
 		}
 	}
@@ -212,11 +214,14 @@ const unsigned char colors[8][3] = {
 
 int CHud::DrawHudString( int xpos, int ypos, int iMaxX, const char *szIt, int r, int g, int b )
 {
+#ifdef TF15CLIENT_FIXES
+#ifdef TF15CLIENT_ADDITIONS
 	if ( hud_textmode->value == 2 )
 	{
 		gEngfuncs.pfnDrawSetTextColor( r / 255.0, g / 255.0, b / 255.0 );
 		return gEngfuncs.pfnDrawConsoleString( xpos, ypos, (char *)szIt );
 	}
+#endif
 
 	// xash3d: reset unicode state
 	TextMessageDrawChar( 0, 0, 0, 0, 0, 0 );
@@ -227,12 +232,14 @@ int CHud::DrawHudString( int xpos, int ypos, int iMaxX, const char *szIt, int r,
 		int w = gHUD.m_scrinfo.charWidths['M'];
 		if ( xpos + w > iMaxX )
 			return xpos;
-		if ( ( *szIt == '^' ) && ( *( szIt + 1 ) >= '0' ) && ( *( szIt + 1 ) <= '7' ) )
+		if ( ( *szIt == '^' ) && ( *( szIt + 1 ) >= '0' ) && ( *( szIt + 1 ) <= '9' ) )
 		{
 			szIt++;
-			r = colors[*szIt - '0'][0];
-			g = colors[*szIt - '0'][1];
-			b = colors[*szIt - '0'][2];
+			int index = ( *szIt - '0' ) & 7;
+			r = colors[index][0];
+			g = colors[index][1];
+			b = colors[index][2];
+
 			if ( !*( ++szIt ) )
 				return xpos;
 		}
@@ -242,6 +249,9 @@ int CHud::DrawHudString( int xpos, int ypos, int iMaxX, const char *szIt, int r,
 	}
 
 	return xpos;
+#else
+	return xpos + gEngfuncs.pfnDrawString( xpos, ypos, szIt, r, g, b );
+#endif
 }
 
 int DrawUtfString( int xpos, int ypos, int iMaxX, const char *szIt, int r, int g, int b )
@@ -258,12 +268,22 @@ int DrawUtfString( int xpos, int ypos, int iMaxX, const char *szIt, int r, int g
 			int w = gHUD.m_scrinfo.charWidths['M'];
 			if ( xpos + w > iMaxX )
 				return xpos;
+#ifdef TF15CLIENT_FIXES
+			if ( ( *szIt == '^' ) && ( *( szIt + 1 ) >= '0' ) && ( *( szIt + 1 ) <= '9' ) )
+			{
+				szIt++;
+				int index = ( *szIt - '0' ) & 7;
+				r = colors[index][0];
+				g = colors[index][1];
+				b = colors[index][2];
+#else
 			if ( ( *szIt == '^' ) && ( *( szIt + 1 ) >= '0' ) && ( *( szIt + 1 ) <= '7' ) )
 			{
 				szIt++;
 				r = colors[*szIt - '0'][0];
 				g = colors[*szIt - '0'][1];
 				b = colors[*szIt - '0'][2];
+#endif
 				if ( !*( ++szIt ) )
 					return xpos;
 			}
@@ -279,6 +299,7 @@ int DrawUtfString( int xpos, int ypos, int iMaxX, const char *szIt, int r, int g
 	}
 }
 
+#ifdef TF15CLIENT_ADDITIONS
 int CHud::DrawHudStringLen( const char *szIt )
 {
 	int l = 0;
@@ -288,6 +309,7 @@ int CHud::DrawHudStringLen( const char *szIt )
 	}
 	return l;
 }
+#endif
 
 int CHud::DrawHudNumberString( int xpos, int ypos, int iMinX, int iNumber, int r, int g, int b )
 {
@@ -299,6 +321,7 @@ int CHud::DrawHudNumberString( int xpos, int ypos, int iMinX, int iNumber, int r
 // draws a string from right to left (right-aligned)
 int CHud::DrawHudStringReverse( int xpos, int ypos, int iMinX, const char *szString, int r, int g, int b )
 {
+#ifdef TF15CLIENT_FIXES
 	// find the end of the string
 	for ( const char *szIt = szString; *szIt != 0; szIt++ )
 		xpos -= gHUD.m_scrinfo.charWidths[(unsigned char)*szIt];
@@ -306,6 +329,9 @@ int CHud::DrawHudStringReverse( int xpos, int ypos, int iMinX, const char *szStr
 		xpos = iMinX;
 	DrawHudString( xpos, ypos, gHUD.m_scrinfo.iWidth, szString, r, g, b );
 	return xpos;
+#else
+	return xpos - gEngfuncs.pfnDrawStringReverse( xpos, ypos, szString, r, g, b );
+#endif
 }
 
 int CHud::DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, int b )

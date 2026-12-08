@@ -168,6 +168,9 @@ public:
 	int Init( void );
 	int VidInit( void );
 	int Draw( float flTime );
+#ifdef TF15CLIENT_FIXES
+	void Think();
+#endif
 	int MsgFunc_Geiger( const char *pszName, int iSize, void *pbuf );
 
 private:
@@ -604,7 +607,9 @@ public:
 	int DrawHudStringReverse( int xpos, int ypos, int iMinX, const char *szString, int r, int g, int b );
 	int DrawHudNumberString( int xpos, int ypos, int iMinX, int iNumber, int r, int g, int b );
 	int GetNumWidth( int iNumber, int iFlags );
+#ifdef TF15CLIENT_ADDITIONS
 	int DrawHudStringLen( const char *szIt );
+#endif
 	void DrawDarkRectangle( int x, int y, int wide, int tall );
 
 private:

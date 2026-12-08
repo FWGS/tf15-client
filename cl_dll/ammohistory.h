@@ -127,7 +127,9 @@ public:
 	void Reset( void )
 	{
 		memset( rgAmmoHistory, 0, sizeof rgAmmoHistory );
+#ifdef TF15CLIENT_FIXES
 		iCurrentHistorySlot = 0;
+#endif
 	}
 
 	int iHistoryGap;
