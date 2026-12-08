@@ -20,10 +20,8 @@
 #include "voice_status.h"
 #include "bench.h"
 
-#ifdef USE_PARTICLEMAN
 #include "particleman.h"
 extern IParticleMan *g_pParticleMan;
-#endif
 
 void Game_AddObjects( void );
 
@@ -320,10 +318,8 @@ void DLLEXPORT HUD_TempEntUpdate(
 
 	gEngfuncs.GetViewAngles( (float *)vAngles );
 
-#ifdef USE_PARTICLEMAN
 	if ( g_pParticleMan )
 		g_pParticleMan->SetVariables( cl_gravity, vAngles );
-#endif
 
 	// Nothing to simulate
 	if ( !*ppTempEntActive )

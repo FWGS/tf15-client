@@ -50,7 +50,6 @@ option(USE_VOICEMGR "Enable VOICE MANAGER." OFF)
 
 option(BUILD_CLIENT "Build client dll" ON)
 option(BUILD_SERVER "Build server dll" OFF)
-option(BUILD_PMAN "Build particleman" OFF)
 
 option(GOLDSOURCE_SUPPORT "Build goldsource compatible client library" OFF)
 option(GOLDSOURCE_DEFAULT_FLAGS "Build with default flags from Valve's Makefile" OFF)
@@ -122,11 +121,10 @@ if(BUILD_CLIENT)
 	if(USE_STATIC_FREEVGUI)
 		target_include_directories(vgui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/engine")
 	endif()
-endif()
 
-if(BUILD_PMAN)
-	add_definitions(-DUSE_PARTICLEMAN)
 	add_subdirectory(3rdparty/particleman)
+
+	add_dependencies(client particleman)
 endif()
 
 if(NOT ANDROID)

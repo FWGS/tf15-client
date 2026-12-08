@@ -57,7 +57,6 @@ extern "C" void InitVGUISupportAPI( void *api );
 void *g_pKeepVGUISupport = (void *)InitVGUISupportAPI;
 #endif
 
-#ifdef USE_PARTICLEMAN
 #include "particleman.h"
 
 CSysModule *g_hParticleManModule = NULL;
@@ -65,7 +64,6 @@ IParticleMan *g_pParticleMan = NULL;
 
 void CL_LoadParticleMan( void );
 void CL_UnloadParticleMan( void );
-#endif
 
 void InitInput( void );
 void EV_HookEvents( void );
@@ -191,9 +189,7 @@ int DLLEXPORT Initialize( cl_enginefunc_t *pEnginefuncs, int iVersion )
 #endif
 
 	EV_HookEvents();
-#ifdef USE_PARTICLEMAN
 	CL_LoadParticleMan();
-#endif
 
 	return 1;
 }
@@ -343,7 +339,6 @@ void DLLEXPORT HUD_DirectorMessage( int iSize, void *pbuf )
 	gHUD.m_Spectator.DirectorMessage( iSize, pbuf );
 }
 
-#ifdef USE_PARTICLEMAN
 void CL_UnloadParticleMan( void )
 {
 	Sys_UnloadModule( g_hParticleManModule );
@@ -383,7 +378,6 @@ void CL_LoadParticleMan( void )
 		g_pParticleMan->AddCustomParticleClassSize( sizeof( CBaseParticle ) );
 	}
 }
-#endif
 
 #ifdef TF15CLIENT_ADDITIONS
 void DLLEXPORT HUD_MobilityInterface( mobile_engfuncs_t *gpMobileEngfuncs )

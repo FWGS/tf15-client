@@ -58,9 +58,7 @@ void ClearEventList( void );
 // xxx need client dll function to get and clear impuse
 extern cvar_t *in_joystick;
 
-#ifdef USE_PARTICLEMAN
 void CL_UnloadParticleMan( void );
-#endif
 
 int in_impulse = 0;
 int in_cancel = 0;
@@ -1174,7 +1172,5 @@ void DLLEXPORT HUD_Shutdown( void )
 
 	ClearEventList();
 
-#ifdef USE_PARTICLEMAN
 	CL_UnloadParticleMan();
-#endif
 }
