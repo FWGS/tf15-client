@@ -14,10 +14,10 @@ LINK_ENTITY_TO_CLASS( tf_weapon_railgun, CTFRailgun )
 
 void CTFRailgun::Spawn( void )
 {
-	pev->classname = MAKE_STRING( " tf_weapon_railgun" );
+	pev->classname = MAKE_STRING( "tf_weapon_railgun" );
 	Precache();
 	SET_MODEL( ENT( pev ), "models/w_gauss.mdl" );
-	m_iId = WEAPON_LASER;
+	m_iId = WEAPON_BIOWEAPON;
 	m_iDefaultAmmo = 17;
 	pev->solid = SOLID_TRIGGER;
 }

@@ -14,8 +14,9 @@ LINK_ENTITY_TO_CLASS( tf_weapon_rpg, CTFRpg )
 
 void CTFRpg::Spawn( void )
 {
+	current_ammo = NULL;
 	Precache();
-	m_iId = WEAPON_ROCKET_LAUNCHER;
+	m_iId = WEAPON_TF_SHOTGUN;
 	SET_MODEL( ENT( pev ), "models/w_rpg.mdl" );
 	m_iDefaultAmmo = 50;
 	m_fReloadTime = 1.25f;

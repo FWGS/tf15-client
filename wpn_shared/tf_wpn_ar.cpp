@@ -16,7 +16,7 @@ void CTFAutoRifle::Spawn( void )
 {
 	pev->classname = MAKE_STRING( "tf_weapon_autorifle" );
 	Precache();
-	m_iId = WEAPON_AUTO_RIFLE;
+	m_iId = WEAPON_SNIPER_RIFLE;
 	m_iDefaultAmmo = 5;
 	pev->solid = SOLID_TRIGGER;
 }
@@ -80,9 +80,12 @@ void CTFAutoRifle::PrimaryAttack( void )
 
 		if ( tr.flFraction != 1.0f )
 		{
-			pent = ENT( 0 );
+			pent = tr.pHit;
 
-			if ( tr.pHit || pent )
+			if ( !pent )
+				pent = ENT( 0 );
+
+			if ( pent )
 			{
 				pEntity = CBaseEntity::Instance( pent );
 

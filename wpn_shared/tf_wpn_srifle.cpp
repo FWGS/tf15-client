@@ -198,7 +198,7 @@ void CTFSniperRifle::PrimaryAttack( void )
 			{
 				ClearMultiDamage();
 
-				pEnt->TraceAttack( m_pPlayer->pev, m_fAimedDamage, gpGlobals->v_forward, &tr, DMG_BULLET );
+				pEnt->TraceAttack( m_pPlayer->pev, m_fAimedDamage, gpGlobals->v_forward, &tr, DMG_BULLET | DMG_AIMED );
 
 				if ( m_pPlayer->deathtype )
 					deathtype = m_pPlayer->deathtype;
@@ -210,9 +210,11 @@ void CTFSniperRifle::PrimaryAttack( void )
 				is_player = FClassnameIs( pEnt->pev, "player" );
 				volume = is_player ? 85 : 60;
 
-				if ( ( tr.vecEndPos - vecSrc ).Length() < 1024.0f )
+				float dist = ( tr.vecEndPos - vecSrc ).Length();
+
+				if ( dist < 1024.0f )
 				{
-					volume += ( is_player ? 15 : 30 ) * ( 1.0f - vecEnd.Length() / 1024.0f );
+					volume += ( is_player ? 15 : 30 ) * ( 1.0f - dist / 1024.0f );
 					volume = Q_min( volume, is_player ? 100 : 90 );
 				}
 

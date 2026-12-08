@@ -14,6 +14,7 @@ LINK_ENTITY_TO_CLASS( tf_weapon_shotgun, CTFShotgun )
 
 void CTFShotgun::Spawn( void )
 {
+	current_ammo = NULL;
 	Precache();
 	m_iId = WEAPON_TF_SHOTGUN;
 	m_iDefaultAmmo = 8;
@@ -148,6 +149,12 @@ void CTFShotgun::WeaponIdle( void )
 			}
 		}
 
+		if ( !m_fInSpecialReload && m_iClip == 0 && m_pPlayer->ammo_shells >= m_iShellsReloaded )
+		{
+			Reload();
+			return;
+		}
+
 		int iRand = UTIL_SharedRandomLong( m_pPlayer->random_seed, 0, 20 );
 
 		if ( iRand == 5 * ( iRand / 5 ) )
@@ -215,8 +222,9 @@ LINK_ENTITY_TO_CLASS( tf_weapon_supershotgun, CTFSuperShotgun )
 
 void CTFSuperShotgun::Spawn( void )
 {
+	current_ammo = NULL;
 	Precache();
-	m_iId = WEAPON_SUPER_SHOTGUN;
+	m_iId = WEAPON_TF_SHOTGUN;
 	m_flPumpTime = 1000.0f;
 	pev->solid = SOLID_TRIGGER;
 	m_iDefaultAmmo = 16;

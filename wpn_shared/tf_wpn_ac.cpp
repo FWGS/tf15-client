@@ -16,7 +16,7 @@ void CTFAssaultC::Spawn( void )
 {
 	pev->classname = MAKE_STRING( "tf_weapon_ac" );
 	Precache();
-	m_iId = WEAPON_ASSAULT_CANNON;
+	m_iId = WEAPON_SPANNER;
 	m_iDefaultAmmo = 25;
 	m_iWeaponState = 0;
 	pev->solid = SOLID_TRIGGER;

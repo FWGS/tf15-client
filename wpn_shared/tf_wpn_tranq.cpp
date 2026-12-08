@@ -16,7 +16,7 @@ void CTFTranq::Spawn( void )
 {
 	pev->classname = MAKE_STRING( "tf_weapon_tranq" );
 	Precache();
-	m_iId = WEAPON_TRANQ;
+	m_iId = WEAPON_BIOWEAPON;
 	m_iDefaultAmmo = 17;
 	pev->solid = SOLID_TRIGGER;
 }
@@ -34,7 +34,7 @@ int CTFTranq::GetItemInfo( ItemInfo *p )
 {
 	p->pszAmmo1 = "buckshot";
 	p->pszName = STRING( pev->classname );
-	p->iAmmo1 = m_pPlayer ? m_pPlayer->maxammo_shells : 200;
+	p->iAmmo1 = m_pPlayer ? m_pPlayer->maxammo_shells : 40;
 	p->pszAmmo2 = NULL;
 	p->iAmmo2 = -1;
 	p->iMaxClip = -1;

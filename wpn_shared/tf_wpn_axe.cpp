@@ -99,11 +99,11 @@ BOOL CTFAxe::AxeHit( CBaseEntity *pTarget, Vector p_vecDir, TraceResult *ptr )
 		{
 			if ( m_bHullHit )
 			{
-				pTarget->TraceAttack( m_pPlayer->pev, 120.0f, p_vecDir, ptr, DMG_CLUB );
+				pTarget->TraceAttack( m_pPlayer->pev, 120.0f, p_vecDir, ptr, DMG_CLUB | DMG_IGNOREARMOR );
 			}
 			else
 			{
-				pTarget->TraceAttack( m_pPlayer->pev, 60.0f, p_vecDir, ptr, DMG_CLUB );
+				pTarget->TraceAttack( m_pPlayer->pev, 60.0f, p_vecDir, ptr, DMG_CLUB | DMG_IGNOREARMOR );
 			}
 		}
 	}
@@ -122,6 +122,7 @@ void CTFAxe::PrimaryAttack( void )
 	TraceResult tr;
 	CBaseEntity *pEntity;
 	BOOL bHit;
+	float flVol = 512;
 
 	m_bHullHit = FALSE;
 	UTIL_MakeVectors( m_pPlayer->pev->v_angle );
@@ -149,12 +150,14 @@ void CTFAxe::PrimaryAttack( void )
 
 		if ( !pEntity->IsAlive() )
 			return;
+
+		flVol = 51;
 	}
 
 	m_trHit = tr;
 	SetThink( &CTFAxe::Smack );
 	pev->nextthink = gpGlobals->time + 0.2f;
-	m_pPlayer->m_iWeaponVolume = 512;
+	m_pPlayer->m_iWeaponVolume = flVol;
 }
 
 BOOL CTFAxe::Deploy( void )

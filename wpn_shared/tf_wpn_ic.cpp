@@ -14,8 +14,9 @@ LINK_ENTITY_TO_CLASS( tf_weapon_ic, CTFIncendiaryC )
 
 void CTFIncendiaryC::Spawn( void )
 {
+	current_ammo = NULL;
 	Precache();
-	m_iId = WEAPON_INCENDIARY;
+	m_iId = WEAPON_TF_SHOTGUN;
 	SET_MODEL( ENT( pev ), "models/w_rpg.mdl" );
 	m_iDefaultAmmo = 50;
 	pev->solid = SOLID_TRIGGER;

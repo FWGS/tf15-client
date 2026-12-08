@@ -14,8 +14,9 @@ LINK_ENTITY_TO_CLASS( tf_weapon_flamethrower, CTFFlamethrower )
 
 void CTFFlamethrower::Spawn( void )
 {
+	current_ammo = NULL;
 	Precache();
-	m_iId = WEAPON_FLAMETHROWER;
+	m_iId = WEAPON_NAILGUN;
 	SET_MODEL( ENT( pev ), "models/w_egon.mdl" );
 	m_iDefaultAmmo = 50;
 	pev->solid = SOLID_TRIGGER;

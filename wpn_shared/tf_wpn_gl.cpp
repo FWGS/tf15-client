@@ -14,8 +14,9 @@ LINK_ENTITY_TO_CLASS( tf_weapon_gl, CTFGrenadeLauncher )
 
 void CTFGrenadeLauncher::Spawn( void )
 {
+	current_ammo = NULL;
 	Precache();
-	m_iId = WEAPON_GRENADE_LAUNCHER;
+	m_iId = WEAPON_SPANNER;
 	m_iAnim_Deploy = GL_DRAW;
 	m_iAnim_Holster = GL_HOLSTER;
 	m_iAnim_Idle = GL_IDLE;
@@ -73,6 +74,8 @@ void CTFGrenadeLauncher::Holster( int skiplocal /* = 0 */ )
 
 BOOL CTFGrenadeLauncher::Deploy( void )
 {
+	m_iClip = m_pPlayer->m_iGLClip;
+
 	return DefaultDeploy( "models/v_tfgl.mdl", "models/p_glauncher.mdl", m_iAnim_Deploy, "mp5", 1 );
 }
 
@@ -135,6 +138,12 @@ void CTFGrenadeLauncher::WeaponIdle( void )
 			return;
 		}
 
+		if ( m_iClip == 0 && m_pPlayer->ammo_rockets > 0 )
+		{
+			Reload();
+			return;
+		}
+
 		m_flTimeWeaponIdle = 3.0f;
 		SendWeaponAnim( m_iAnim_Idle );
 	}
@@ -192,8 +201,9 @@ LINK_ENTITY_TO_CLASS( tf_weapon_pl, CTFPipebombLauncher )
 
 void CTFPipebombLauncher::Spawn( void )
 {
+	current_ammo = NULL;
 	Precache();
-	m_iId = WEAPON_PIPEBOMB_LAUNCHER;
+	m_iId = WEAPON_SPANNER;
 	m_iDefaultAmmo = 50;
 	m_fReloadTime = ( 2.0f / 3.0f );
 	pev->solid = SOLID_TRIGGER;
