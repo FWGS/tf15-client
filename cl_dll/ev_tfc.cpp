@@ -322,9 +322,14 @@ char *EV_TFC_DamageDecal( int entity, int bitsDamageType )
 		return decalname;
 	}
 
-	if ( pe->rendermode != kRenderNormal && pe->rendermode != kRenderTransAlpha )
+	if ( pe->rendermode != kRenderNormal )
 	{
-		sprintf( decalname, "{bproof1" );
+		if ( pe->rendermode == kRenderTransAlpha )
+		{
+			return decalname;
+		}
+
+		strcpy( decalname, "{bproof1" );
 	}
 	else
 	{
@@ -993,25 +998,31 @@ void EV_FireTFCAutoRifle( event_args_t *args )
 
 void EV_TFC_TraceAttack( int idx, float flDamage, float *vecDir, pmtrace_t *ptr, int bitsDamageType )
 {
-	int entity;
-	Vector vecOrigin, dir;
+	Vector dir, vecOrigin;
+	int hitindex;
 
-	if ( EV_TFC_ShouldShowBlood( BLOOD_COLOR_RED ) )
+	if ( cl_localblood && cl_localblood->value == 0.0f )
+		return;
+
+	VectorScale( vecDir, -4.0, dir );
+	vecOrigin = ptr->endpos - dir;
+	hitindex = gEngfuncs.pEventAPI->EV_IndexFromTrace( ptr );
+
+	if ( EV_IsPlayer( hitindex ) )
 	{
-		VectorScale( vecDir, -4.0, dir );
-		vecOrigin = ptr->endpos - dir;
-		entity = gEngfuncs.pEventAPI->EV_IndexFromTrace( ptr );
+		int blood = (int)flDamage;
 
-		if ( EV_IsPlayer( entity ) && !EV_TFC_IsAlly( idx, entity ) )
+		if ( EV_TFC_GetTeamIndex( idx ) != EV_TFC_GetTeamIndex( hitindex ) )
 		{
-			EV_TFC_SpawnBlood( vecOrigin, BLOOD_COLOR_RED, flDamage );
+			EV_TFC_SpawnBlood( vecOrigin, BLOOD_COLOR_RED, blood );
 		}
 	}
 }
 
 void EV_TFC_BloodDrips( float *origin, int color, int amount )
 {
-	float scale;
+	int drop, spray;
+	float size;
 
 	if ( EV_TFC_ShouldShowBlood( color ) && amount )
 	{
@@ -1019,10 +1030,13 @@ void EV_TFC_BloodDrips( float *origin, int color, int amount )
 		{
 			amount *= 2;
 		}
-		scale = Q_min( Q_max( 3.0f, amount / 10.0f ), 16.0f );
 
-		gEngfuncs.pEfxAPI->R_BloodSprite( origin, color, gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/bloodspray.spr" ),
-		                                  gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/blood.spr" ), scale );
+		spray = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/bloodspray.spr" );
+		drop = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/blood.spr" );
+
+		size = Q_min( Q_max( amount / 10, 3 ), 16 );
+
+		gEngfuncs.pEfxAPI->R_BloodSprite( origin, color, spray, drop, size );
 	}
 }
 
@@ -1034,7 +1048,7 @@ void EV_TFC_BubbleTrail( float *from, float *to, int count, int modelindex )
 
 	if ( flHeight < 8.0f )
 	{
-		flHeight = EV_TFC_WaterLevel( from, from[2], from[2] + 256.0f );
+		flHeight = EV_TFC_WaterLevel( to, to[2], to[2] + 256.0f );
 		flHeight = flHeight - to[2];
 
 		if ( flHeight < 8.0f )
@@ -1859,16 +1873,17 @@ void EV_TFC_Railgun( event_args_t *args )
 
 void EV_TFC_RailDie( particle_s *particle )
 {
-	physent_t *pe;
-	int entity;
 	pmtrace_t tr;
-	Vector forward, back;
+	Vector back, forward;
 	Vector vecSrc, vecEnd;
+	int context;
 
 	if ( particle == NULL )
 	{
 		return;
 	}
+
+	context = particle->context;
 
 	VectorCopy( particle->vel, forward );
 	VectorNormalize( forward );
@@ -1880,22 +1895,34 @@ void EV_TFC_RailDie( particle_s *particle )
 	VectorMA( vecSrc, 256.0f, forward, vecEnd );
 
 	gEngfuncs.pEventAPI->EV_PushPMStates();
-	gEngfuncs.pEventAPI->EV_SetSolidPlayers( particle->context - 1 );
+	gEngfuncs.pEventAPI->EV_SetSolidPlayers( context - 1 );
 	gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
 	gEngfuncs.pEventAPI->EV_PlayerTrace( vecSrc, vecEnd, PM_STUDIO_BOX, -1, &tr );
 
 	if ( tr.ent != -1 )
 	{
-		pe = gEngfuncs.pEventAPI->EV_GetPhysent( tr.ent );
-		entity = gEngfuncs.pEventAPI->EV_IndexFromTrace( &tr );
+		physent_t *pe = gEngfuncs.pEventAPI->EV_GetPhysent( tr.ent );
 
-		if ( !EV_IsPlayer( entity ) || EV_TFC_IsAlly( entity, particle->context ) )
+		if ( EV_IsPlayer( gEngfuncs.pEventAPI->EV_IndexFromTrace( &tr ) )
+		     && !EV_TFC_IsAlly( gEngfuncs.pEventAPI->EV_IndexFromTrace( &tr ), context ) )
 		{
-			EV_TFC_GunshotDecalTrace( &tr, EV_TFC_DamageDecal( entity ) );
+			if ( cl_localblood && cl_localblood->value != 0.0f )
+			{
+				EV_TFC_SpawnBlood( tr.endpos, BLOOD_COLOR_RED, 25.0f );
+			}
 		}
 		else
 		{
-			EV_TFC_SpawnBlood( tr.endpos, BLOOD_COLOR_RED, 25.0f );
+			if ( pe && ( pe->solid == SOLID_BSP || pe->movetype == MOVETYPE_PUSHSTEP ) )
+			{
+				char decalname[32];
+				int idx;
+
+				idx = gEngfuncs.pfnRandomLong( 0, 4 );
+				sprintf( decalname, "{shot%i", idx + 1 );
+
+				EV_TFC_GunshotDecalTrace( &tr, decalname );
+			}
 		}
 	}
 
@@ -2487,27 +2514,32 @@ void EV_Benchmark( event_args_t *args )
 
 void RandomSparkSound( float *origin )
 {
-	switch ( gEngfuncs.pfnRandomLong( 0, 5 ) )
+	const char *sound;
+	float flVolume = gEngfuncs.pfnRandomFloat( 0.2f, 0.45f );
+
+	switch ( (int)( gEngfuncs.pfnRandomFloat( 0.0f, 1.0f ) * 6.0f ) )
 	{
 	case 0:
-		gEngfuncs.pEventAPI->EV_PlaySound( -1, origin, CHAN_STATIC, "buttons/spark1.wav", gEngfuncs.pfnRandomFloat( 0.2f, 0.45f ), ATTN_NORM, 0, PITCH_NORM );
+		sound = "buttons/spark1.wav";
 		break;
 	case 1:
-		gEngfuncs.pEventAPI->EV_PlaySound( -1, origin, CHAN_STATIC, "buttons/spark2.wav", gEngfuncs.pfnRandomFloat( 0.2f, 0.45f ), ATTN_NORM, 0, PITCH_NORM );
+		sound = "buttons/spark2.wav";
 		break;
 	case 2:
-		gEngfuncs.pEventAPI->EV_PlaySound( -1, origin, CHAN_STATIC, "buttons/spark3.wav", gEngfuncs.pfnRandomFloat( 0.2f, 0.45f ), ATTN_NORM, 0, PITCH_NORM );
+		sound = "buttons/spark3.wav";
 		break;
 	case 3:
-		gEngfuncs.pEventAPI->EV_PlaySound( -1, origin, CHAN_STATIC, "buttons/spark4.wav", gEngfuncs.pfnRandomFloat( 0.2f, 0.45f ), ATTN_NORM, 0, PITCH_NORM );
+		sound = "buttons/spark4.wav";
 		break;
 	case 4:
-		gEngfuncs.pEventAPI->EV_PlaySound( -1, origin, CHAN_STATIC, "buttons/spark5.wav", gEngfuncs.pfnRandomFloat( 0.2f, 0.45f ), ATTN_NORM, 0, PITCH_NORM );
+		sound = "buttons/spark5.wav";
 		break;
-	case 5:
-		gEngfuncs.pEventAPI->EV_PlaySound( -1, origin, CHAN_STATIC, "buttons/spark6.wav", gEngfuncs.pfnRandomFloat( 0.2f, 0.45f ), ATTN_NORM, 0, PITCH_NORM );
+	default:
+		sound = "buttons/spark6.wav";
 		break;
 	}
+
+	gEngfuncs.pEventAPI->EV_PlaySound( -1, origin, CHAN_STATIC, sound, flVolume, ATTN_NORM, 0, PITCH_NORM );
 }
 
 void DoSparkSmokeEffect( event_args_t *args )
